@@ -1,18 +1,31 @@
+import Link from "next/link";
 import { Sparkle } from "lucide-react";
 import { Separator } from "@/components/ui/separator";
 
 const columns = [
   {
     title: "Product",
-    links: ["How it works", "Features", "Industries", "Pricing"],
+    links: [
+      { label: "How it works", href: "/#how-it-works" },
+      { label: "Features", href: "/#features" },
+      { label: "Industries", href: "/#industries" },
+      { label: "Pricing", href: "/#pricing" },
+    ],
   },
   {
     title: "Company",
-    links: ["About", "Contact", "Careers"],
+    links: [
+      { label: "About", href: undefined },
+      { label: "Contact", href: undefined },
+      { label: "Careers", href: undefined },
+    ],
   },
   {
     title: "Legal",
-    links: ["Privacy policy", "Terms of service"],
+    links: [
+      { label: "Privacy policy", href: "/privacy" },
+      { label: "Terms of service", href: "/terms" },
+    ],
   },
 ];
 
@@ -39,13 +52,24 @@ export function Footer() {
               <div key={col.title}>
                 <p className="text-sm font-medium text-neutral-900">{col.title}</p>
                 <ul className="mt-4 flex flex-col gap-2.5">
-                  {col.links.map((link) => (
-                    <li key={link}>
-                      <span className="cursor-default text-sm text-neutral-500">
-                        {link}
-                      </span>
-                    </li>
-                  ))}
+                  {col.links.map((link) =>
+                    link.href ? (
+                      <li key={link.label}>
+                        <Link
+                          href={link.href}
+                          className="text-sm text-neutral-500 transition-colors hover:text-neutral-900"
+                        >
+                          {link.label}
+                        </Link>
+                      </li>
+                    ) : (
+                      <li key={link.label}>
+                        <span className="cursor-default text-sm text-neutral-500">
+                          {link.label}
+                        </span>
+                      </li>
+                    )
+                  )}
                 </ul>
               </div>
             ))}
@@ -56,7 +80,7 @@ export function Footer() {
 
         <div className="mt-8 flex flex-col items-center justify-between gap-4 text-sm text-neutral-400 sm:flex-row">
           <p>© {new Date().getFullYear()} ReviewHub. All rights reserved.</p>
-          <p>Pre-launch — not yet available for signup.</p>
+          <p>Join today — no waitlist required.</p>
         </div>
       </div>
     </footer>

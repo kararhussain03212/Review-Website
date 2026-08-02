@@ -43,11 +43,14 @@ import { statMetrics } from "@/lib/dashboard/mock-stats";
 import { reviews as mockReviews } from "@/lib/dashboard/mock-reviews";
 import { activity } from "@/lib/dashboard/mock-activity";
 import { business } from "@/lib/dashboard/mock-business";
+import { useAuthStore } from "@/lib/auth/store";
 import type { Review } from "@/lib/dashboard/types";
 
 const PAGE_SIZE = 4;
 
 export default function DashboardHomePage() {
+  const sessionUser = useAuthStore((s) => s.user);
+  const firstName = sessionUser?.name.split(" ")[0] ?? business.ownerName.split(" ")[0];
   const [reviews, setReviews] = useState<Review[]>(
     () => [...mockReviews].sort((a, b) => (a.date < b.date ? 1 : -1))
   );
@@ -69,7 +72,7 @@ export default function DashboardHomePage() {
       <section className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
         <div>
           <h1 className="font-heading text-2xl font-semibold tracking-tight text-foreground">
-            Good morning, {business.ownerName.split(" ")[0]} 👋
+            Good morning, {firstName} 👋
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
             Welcome back to ReviewHub. Here&apos;s how {business.name} is doing today.

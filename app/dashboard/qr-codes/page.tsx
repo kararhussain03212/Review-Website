@@ -48,9 +48,7 @@ export default function QrCodesPage() {
       </div>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[340px_1fr]">
-        <div className="flex flex-col gap-6">
-          <QrCard />
-        </div>
+        <QrCard />
 
         <ChartCard
           title="Scan activity"

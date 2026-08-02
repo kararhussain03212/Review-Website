@@ -1,5 +1,7 @@
+import Link from "next/link";
 import { Check } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import {
   Accordion,
   AccordionContent,
@@ -7,7 +9,6 @@ import {
   AccordionTrigger,
 } from "@/components/ui/accordion";
 import { RevealGroup, RevealItem } from "@/components/motion/Reveal";
-import { WaitlistScrollButton } from "@/components/waitlist/WaitlistScrollButton";
 
 const tiers = [
   {
@@ -54,7 +55,7 @@ const tiers = [
 const faqs = [
   {
     q: "Is ReviewHub available yet?",
-    a: "ReviewHub is in pre-launch. Joining the waitlist gets you early access and locks in launch pricing.",
+    a: "Yes — ReviewHub is live. Create a free account and start collecting reviews today.",
   },
   {
     q: "Do customers need to download an app?",
@@ -78,14 +79,13 @@ export function Pricing() {
           </RevealItem>
           <RevealItem>
             <h2 className="mt-4 text-4xl leading-[1.05] font-semibold tracking-tight text-neutral-900 md:text-5xl">
-              Simple pricing, ready before launch
+              Simple pricing, ready when you are
             </h2>
           </RevealItem>
           <RevealItem>
             <p className="mt-5 text-lg text-neutral-500">
-              ReviewHub hasn&apos;t launched yet — these plans give you a
-              preview of what&apos;s coming. Join the waitlist to lock in
-              early pricing.
+              Pick a plan and start collecting reviews today. Upgrade or
+              downgrade anytime as your business grows.
             </p>
           </RevealItem>
         </RevealGroup>
@@ -148,7 +148,9 @@ export function Pricing() {
                 </ul>
 
                 <div className="mt-8">
-                  <WaitlistScrollButton
+                  <Button
+                    nativeButton={false}
+                    render={<Link href="/register" />}
                     className={`w-full rounded-full ${
                       tier.highlighted
                         ? "bg-white text-neutral-900 hover:bg-neutral-100"
@@ -156,8 +158,8 @@ export function Pricing() {
                     }`}
                     variant={tier.highlighted ? undefined : "outline"}
                   >
-                    Join the waitlist
-                  </WaitlistScrollButton>
+                    Get Started
+                  </Button>
                 </div>
               </div>
             </RevealItem>

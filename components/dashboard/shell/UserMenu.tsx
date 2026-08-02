@@ -21,9 +21,13 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { business } from "@/lib/dashboard/mock-business";
 import { subscription } from "@/lib/dashboard/mock-subscription";
+import { useAuthStore } from "@/lib/auth/store";
 
 export function UserMenu() {
   const router = useRouter();
+  const sessionUser = useAuthStore((s) => s.user);
+  const logout = useAuthStore((s) => s.logout);
+  const ownerName = sessionUser?.name ?? business.ownerName;
 
   return (
     <DropdownMenu>
@@ -33,7 +37,7 @@ export function UserMenu() {
         </Avatar>
         <div className="hidden flex-col leading-tight sm:flex">
           <span className="text-sm font-medium text-foreground">{business.name}</span>
-          <span className="text-xs text-muted-foreground">{business.ownerName}</span>
+          <span className="text-xs text-muted-foreground">{ownerName}</span>
         </div>
         <Badge variant="secondary" className="hidden lg:inline-flex">
           {subscription.tier}
@@ -43,7 +47,7 @@ export function UserMenu() {
       <DropdownMenuContent align="end" className="w-56">
         <DropdownMenuLabel className="font-normal">
           <div className="flex flex-col">
-            <span className="text-sm font-medium text-foreground">{business.ownerName}</span>
+            <span className="text-sm font-medium text-foreground">{ownerName}</span>
             <span className="text-xs text-muted-foreground">{business.name}</span>
           </div>
         </DropdownMenuLabel>
@@ -65,7 +69,13 @@ export function UserMenu() {
           Help Center
         </DropdownMenuItem>
         <DropdownMenuSeparator />
-        <DropdownMenuItem variant="destructive" onClick={() => router.push("/")}>
+        <DropdownMenuItem
+          variant="destructive"
+          onClick={() => {
+            logout();
+            router.push("/");
+          }}
+        >
           <LogOut />
           Log out
         </DropdownMenuItem>

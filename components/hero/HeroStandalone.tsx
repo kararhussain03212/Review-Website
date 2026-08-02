@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef } from "react";
+import Link from "next/link";
 import { motion, useScroll, useTransform } from "framer-motion";
 import { ArrowDown, QrCode } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -67,19 +68,21 @@ export function HeroStandalone() {
           className="mt-10 flex flex-col items-center gap-3 sm:flex-row"
         >
           <Button
+            nativeButton={false}
             size="lg"
             className="h-12 rounded-full px-8 text-base"
-            onClick={() => scrollTo("#waitlist")}
+            render={<Link href="/register" />}
           >
-            Get early access
+            Start Free Trial
           </Button>
           <Button
+            nativeButton={false}
             size="lg"
             variant="ghost"
             className="h-12 rounded-full px-8 text-base text-neutral-600 hover:text-neutral-900"
-            onClick={() => scrollTo("#how-it-works")}
+            render={<Link href="/demo" />}
           >
-            See how it works
+            View Demo
           </Button>
         </motion.div>
       </motion.div>

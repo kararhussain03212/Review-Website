@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Menu, Sparkle } from "lucide-react";
+import Link from "next/link";
+import { Bell, Menu, Sparkle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Sheet,
@@ -12,6 +13,8 @@ import {
   SheetClose,
 } from "@/components/ui/sheet";
 import { useSmoothScroll } from "@/components/providers/SmoothScrollProvider";
+import { useAuthStore } from "@/lib/auth/store";
+import { MarketingUserMenu } from "@/components/auth/MarketingUserMenu";
 
 const navLinks = [
   { label: "How it works", href: "#how-it-works" },
@@ -23,6 +26,9 @@ const navLinks = [
 export function Header() {
   const [scrolled, setScrolled] = useState(false);
   const { scrollTo } = useSmoothScroll();
+  const hasHydrated = useAuthStore((s) => s.hasHydrated);
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
+  const showLoggedIn = hasHydrated && isAuthenticated;
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 24);
@@ -60,10 +66,33 @@ export function Header() {
           ))}
         </nav>
 
-        <div className="hidden md:block">
-          <Button className="rounded-full px-5" onClick={() => scrollTo("#waitlist")}>
-            Get started
-          </Button>
+        <div className="hidden items-center gap-2 md:flex">
+          {showLoggedIn ? (
+            <>
+              <Button
+                nativeButton={false}
+                variant="ghost"
+                size="icon"
+                render={<Link href="/dashboard/notifications" />}
+              >
+                <Bell className="size-4" />
+                <span className="sr-only">Notifications</span>
+              </Button>
+              <Button nativeButton={false} className="rounded-full px-5" render={<Link href="/dashboard" />}>
+                Dashboard
+              </Button>
+              <MarketingUserMenu />
+            </>
+          ) : (
+            <>
+              <Button nativeButton={false} variant="ghost" render={<Link href="/login" />}>
+                Login
+              </Button>
+              <Button nativeButton={false} className="rounded-full px-5" render={<Link href="/register" />}>
+                Get Started
+              </Button>
+            </>
+          )}
         </div>
 
         <Sheet>
@@ -90,17 +119,21 @@ export function Header() {
                 </SheetClose>
               ))}
             </div>
-            <div className="mt-2 px-4 pb-4">
-              <SheetClose
-                render={
-                  <Button
-                    className="w-full rounded-full"
-                    onClick={() => scrollTo("#waitlist")}
-                  />
-                }
-              >
-                Get started
-              </SheetClose>
+            <div className="mt-2 flex flex-col gap-2 px-4 pb-4">
+              {showLoggedIn ? (
+                <SheetClose render={<Button nativeButton={false} className="w-full rounded-full" render={<Link href="/dashboard" />} />}>
+                  Dashboard
+                </SheetClose>
+              ) : (
+                <>
+                  <SheetClose render={<Button nativeButton={false} variant="outline" className="w-full rounded-full" render={<Link href="/login" />} />}>
+                    Login
+                  </SheetClose>
+                  <SheetClose render={<Button nativeButton={false} className="w-full rounded-full" render={<Link href="/register" />} />}>
+                    Get Started
+                  </SheetClose>
+                </>
+              )}
             </div>
           </SheetContent>
         </Sheet>

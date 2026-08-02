@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef } from "react";
+import Link from "next/link";
 import { QrCode, ScanLine, MessageSquareHeart } from "lucide-react";
 import { useFramePreloader } from "@/hooks/useFramePreloader";
 import { Loader } from "@/components/hero/Loader";
@@ -10,7 +11,6 @@ import { ScrollSection } from "@/components/hero/ScrollSection";
 import { StatsOverlay } from "@/components/hero/StatsOverlay";
 import { Marquee } from "@/components/hero/Marquee";
 import { Button } from "@/components/ui/button";
-import { useSmoothScroll } from "@/components/providers/SmoothScrollProvider";
 
 const steps = [
   {
@@ -33,7 +33,6 @@ const steps = [
 export function ScrollExperience() {
   const containerRef = useRef<HTMLDivElement>(null);
   const { images, ready, progress } = useFramePreloader();
-  const { scrollTo } = useSmoothScroll();
 
   return (
     <>
@@ -137,15 +136,16 @@ export function ScrollExperience() {
             Ready to turn every visit into a review?
           </h2>
           <p data-beat-child className="mx-auto mt-5 max-w-md text-lg text-neutral-500">
-            Join the waitlist and be first to bring ReviewHub to your business.
+            Create a free account and bring ReviewHub to your business today.
           </p>
           <div data-beat-child className="mt-8">
             <Button
+              nativeButton={false}
               size="lg"
               className="h-12 rounded-full px-8 text-base"
-              onClick={() => scrollTo("#waitlist")}
+              render={<Link href="/register" />}
             >
-              Get early access
+              Start Free Trial
             </Button>
           </div>
         </ScrollSection>
