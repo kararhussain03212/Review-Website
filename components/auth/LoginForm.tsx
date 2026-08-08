@@ -13,9 +13,8 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { PasswordField } from "./PasswordField";
 import { GoogleButton } from "./GoogleButton";
 import { loginSchema, type LoginValues } from "@/lib/auth/schemas";
-import { loginWithPassword, loginWithGoogleMock, AuthError } from "@/lib/auth/service";
+import { loginWithPassword, loginWithGoogle, AuthError } from "@/lib/auth/service";
 import { useAuthStore } from "@/lib/auth/store";
-import { setSessionCookie } from "@/lib/auth/session-cookie";
 
 export function LoginForm() {
   const router = useRouter();
@@ -39,7 +38,6 @@ export function LoginForm() {
     try {
       const user = await loginWithPassword(values);
       setUser(user);
-      setSessionCookie(values.rememberMe);
       router.push(searchParams.get("redirect") || "/dashboard");
     } catch (err) {
       setFormError(err instanceof AuthError ? err.message : "Something went wrong. Please try again.");
@@ -49,10 +47,7 @@ export function LoginForm() {
   async function onGoogle() {
     setGoogleLoading(true);
     try {
-      const user = await loginWithGoogleMock();
-      setUser(user);
-      setSessionCookie(true);
-      router.push("/dashboard");
+      await loginWithGoogle();
     } finally {
       setGoogleLoading(false);
     }
@@ -126,10 +121,6 @@ export function LoginForm() {
         <Link href="/register" className="font-medium text-foreground underline underline-offset-2">
           Create Account
         </Link>
-      </p>
-
-      <p className="text-center text-xs text-muted-foreground">
-        Demo: demo@reviewhub.app / Demo1234!
       </p>
     </form>
   );

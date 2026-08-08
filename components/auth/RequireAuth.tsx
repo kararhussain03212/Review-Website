@@ -1,20 +1,33 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useAuthStore } from "@/lib/auth/store";
+import { getCurrentUser } from "@/lib/auth/service";
 
 export function RequireAuth({ children }: { children: React.ReactNode }) {
   const router = useRouter();
-  const hasHydrated = useAuthStore((s) => s.hasHydrated);
-  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
+  const setUser = useAuthStore((s) => s.setUser);
+  const [checked, setChecked] = useState(false);
+  const [authed, setAuthed] = useState(false);
 
   useEffect(() => {
-    if (hasHydrated && !isAuthenticated) {
-      router.replace("/login");
-    }
-  }, [hasHydrated, isAuthenticated, router]);
+    let cancelled = false;
+    getCurrentUser().then((user) => {
+      if (cancelled) return;
+      if (user) {
+        setUser(user);
+        setAuthed(true);
+      } else {
+        router.replace("/login");
+      }
+      setChecked(true);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [router, setUser]);
 
-  if (!hasHydrated || !isAuthenticated) return null;
+  if (!checked || !authed) return null;
   return <>{children}</>;
 }

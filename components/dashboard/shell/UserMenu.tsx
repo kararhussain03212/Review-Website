@@ -28,16 +28,22 @@ export function UserMenu() {
   const sessionUser = useAuthStore((s) => s.user);
   const logout = useAuthStore((s) => s.logout);
   const ownerName = sessionUser?.name ?? business.ownerName;
+  const initials = ownerName
+    .split(" ")
+    .map((part) => part[0])
+    .filter(Boolean)
+    .slice(0, 2)
+    .join("")
+    .toUpperCase();
 
   return (
     <DropdownMenu>
       <DropdownMenuTrigger className="flex items-center gap-2 rounded-lg px-1.5 py-1 text-left transition-colors hover:bg-muted">
         <Avatar size="sm">
-          <AvatarFallback>{business.initials}</AvatarFallback>
+          <AvatarFallback>{initials}</AvatarFallback>
         </Avatar>
         <div className="hidden flex-col leading-tight sm:flex">
-          <span className="text-sm font-medium text-foreground">{business.name}</span>
-          <span className="text-xs text-muted-foreground">{ownerName}</span>
+          <span className="text-sm font-medium text-foreground">{ownerName}</span>
         </div>
         <Badge variant="secondary" className="hidden lg:inline-flex">
           {subscription.tier}
@@ -48,7 +54,6 @@ export function UserMenu() {
         <DropdownMenuLabel className="font-normal">
           <div className="flex flex-col">
             <span className="text-sm font-medium text-foreground">{ownerName}</span>
-            <span className="text-xs text-muted-foreground">{business.name}</span>
           </div>
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
@@ -71,8 +76,8 @@ export function UserMenu() {
         <DropdownMenuSeparator />
         <DropdownMenuItem
           variant="destructive"
-          onClick={() => {
-            logout();
+          onClick={async () => {
+            await logout();
             router.push("/");
           }}
         >

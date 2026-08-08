@@ -1,14 +1,14 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import type { AuthUser } from "./types";
-import { clearSessionCookie } from "./session-cookie";
+import { authClient } from "./client";
 
 interface AuthState {
   user: AuthUser | null;
   isAuthenticated: boolean;
   hasHydrated: boolean;
   setUser: (user: AuthUser) => void;
-  logout: () => void;
+  logout: () => Promise<void>;
   setHasHydrated: (value: boolean) => void;
 }
 
@@ -19,8 +19,8 @@ export const useAuthStore = create<AuthState>()(
       isAuthenticated: false,
       hasHydrated: false,
       setUser: (user) => set({ user, isAuthenticated: true }),
-      logout: () => {
-        clearSessionCookie();
+      logout: async () => {
+        await authClient.signOut();
         set({ user: null, isAuthenticated: false });
       },
       setHasHydrated: (value) => set({ hasHydrated: value }),

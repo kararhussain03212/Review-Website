@@ -1,78 +1,94 @@
-import { createUser, findUserByEmail, verifyPassword } from "./mock-db";
-import { DEMO_EMAIL } from "./constants";
-import type { AuthUser, MockUserRecord } from "./types";
+import { authClient } from "./client";
+import type { AuthUser, UserRole } from "./types";
 
 export class AuthError extends Error {}
 
-function delay(ms = 700) {
-  return new Promise((resolve) => setTimeout(resolve, ms));
+interface SessionUser {
+  id: string;
+  name: string;
+  email: string;
+  role?: string;
+  businessId?: string;
+  subscriptionId?: string;
 }
 
-function toAuthUser(record: MockUserRecord): AuthUser {
+function toAuthUser(user: SessionUser): AuthUser {
   return {
-    id: record._id,
-    name: record.name,
-    email: record.email,
-    role: record.role,
-    businessId: record.businessId,
-    subscriptionId: record.subscriptionId,
+    id: user.id,
+    name: user.name,
+    email: user.email,
+    role: (user.role as UserRole) ?? "owner",
+    businessId: user.businessId ?? "",
+    subscriptionId: user.subscriptionId ?? "",
     isAuthenticated: true,
   };
 }
 
-/** TODO: replace with POST /api/auth/register (Express + Better Auth) */
 export async function registerAccount(input: { name: string; email: string; password: string }) {
-  await delay();
-  if (findUserByEmail(input.email)) {
-    throw new AuthError("An account with this email already exists.");
+  const { error } = await authClient.signUp.email({
+    name: input.name,
+    email: input.email,
+    password: input.password,
+  });
+  if (error) {
+    throw new AuthError(error.message ?? "Could not create account.");
   }
-  createUser(input);
   return { ok: true as const };
 }
 
-/** TODO: replace with POST /api/auth/login (Better Auth session issuance) */
-export async function loginWithPassword(input: { email: string; password: string }): Promise<AuthUser> {
-  await delay();
-  const record = findUserByEmail(input.email);
-  if (!record || !verifyPassword(record, input.password)) {
-    throw new AuthError("Invalid email or password.");
+export async function loginWithPassword(input: {
+  email: string;
+  password: string;
+  rememberMe?: boolean;
+}): Promise<AuthUser> {
+  const { data, error } = await authClient.signIn.email({
+    email: input.email,
+    password: input.password,
+    rememberMe: input.rememberMe,
+  });
+  if (error || !data?.user) {
+    throw new AuthError(error?.message ?? "Invalid email or password.");
   }
-  return toAuthUser(record);
+  return toAuthUser(data.user as SessionUser);
 }
 
-/**
- * TODO: replace with a real Google OAuth redirect + Better Auth callback.
- * Frontend-only mock: always resolves to the seeded demo account, since there is
- * no backend to identify a real distinct Google user.
- */
-export async function loginWithGoogleMock(): Promise<AuthUser> {
-  await delay(500);
-  const record = findUserByEmail(DEMO_EMAIL);
-  if (!record) {
-    throw new AuthError("Demo account is unavailable.");
-  }
-  return toAuthUser(record);
+/** Redirects to Google's OAuth consent screen; resolves only if the redirect fails to start. */
+export async function loginWithGoogle() {
+  await authClient.signIn.social({
+    provider: "google",
+    callbackURL: `${window.location.origin}/dashboard`,
+  });
 }
 
-/**
- * TODO: replace with POST /api/auth/forgot-password (sends a real email via the backend).
- * `email` is unused here because the mock never leaks whether an account exists.
- */
 export async function requestPasswordReset(email: string) {
-  await delay();
-  void email;
+  const { error } = await authClient.forgetPassword({
+    email,
+    redirectTo: `${window.location.origin}/reset-password`,
+  });
+  if (error) {
+    throw new AuthError(error.message ?? "Something went wrong.");
+  }
   return { ok: true as const };
 }
 
-/**
- * TODO: replace with POST /api/auth/reset-password (token + new password verified server-side).
- * `password` is unused here because the mock doesn't persist a new password anywhere.
- */
 export async function resetPassword(token: string, password: string) {
-  await delay();
-  void password;
   if (!token) {
     throw new AuthError("Reset link is invalid or has expired.");
   }
+  const { error } = await authClient.resetPassword({ newPassword: password, token });
+  if (error) {
+    throw new AuthError(error.message ?? "Reset link is invalid or has expired.");
+  }
   return { ok: true as const };
+}
+
+export async function logout() {
+  await authClient.signOut();
+}
+
+/** Reads the real, server-verified session (used to sync the client store on load). */
+export async function getCurrentUser(): Promise<AuthUser | null> {
+  const { data } = await authClient.getSession();
+  if (!data?.user) return null;
+  return toAuthUser(data.user as SessionUser);
 }

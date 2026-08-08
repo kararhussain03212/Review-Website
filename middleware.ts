@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { SESSION_COOKIE_NAME } from "@/lib/auth/constants";
+
+const SESSION_COOKIE_NAME = "better-auth.session_token";
 
 export function middleware(request: NextRequest) {
   if (!request.cookies.has(SESSION_COOKIE_NAME)) {

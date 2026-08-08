@@ -13,13 +13,10 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { PasswordField } from "./PasswordField";
 import { GoogleButton } from "./GoogleButton";
 import { registerSchema, type RegisterValues } from "@/lib/auth/schemas";
-import { registerAccount, loginWithGoogleMock, AuthError } from "@/lib/auth/service";
-import { useAuthStore } from "@/lib/auth/store";
-import { setSessionCookie } from "@/lib/auth/session-cookie";
+import { registerAccount, loginWithGoogle, AuthError } from "@/lib/auth/service";
 
 export function RegisterForm() {
   const router = useRouter();
-  const setUser = useAuthStore((s) => s.setUser);
   const [submitted, setSubmitted] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
 
@@ -50,10 +47,7 @@ export function RegisterForm() {
   async function onGoogle() {
     setGoogleLoading(true);
     try {
-      const user = await loginWithGoogleMock();
-      setUser(user);
-      setSessionCookie(true);
-      router.push("/dashboard");
+      await loginWithGoogle();
     } finally {
       setGoogleLoading(false);
     }
