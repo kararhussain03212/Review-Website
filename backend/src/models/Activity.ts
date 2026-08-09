@@ -6,7 +6,10 @@ const ACTIVITY_TYPES = [
   "review_rejected",
   "subscription_renewed",
   "employee_added",
+  "employee_joined",
   "qr_downloaded",
+  "qr_created",
+  "business_updated",
 ] as const;
 
 const activitySchema = new Schema(

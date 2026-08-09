@@ -2,7 +2,8 @@
 
 import { useRef } from "react";
 import { toast } from "sonner";
-import { Copy, Download, FileText, Image as ImageIcon, Printer, Share2 } from "lucide-react";
+import { Copy, Download, FileText, Image as ImageIcon, Loader2, Printer, QrCode, Share2 } from "lucide-react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Card,
   CardContent,
@@ -11,12 +12,29 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
+import { EmptyState } from "@/components/dashboard/empty-state";
 import { QrPreview } from "@/components/dashboard/qr-preview";
-import { businessReviewUrl } from "@/lib/dashboard/mock-qr";
-import { business } from "@/lib/dashboard/mock-business";
+import { fetchQrCodes, createQrCode } from "@/lib/api/qr-codes";
+import { fetchDashboard } from "@/lib/api/dashboard";
+import { ApiError } from "@/lib/api/client";
 
 export function QrCard() {
   const svgRef = useRef<SVGSVGElement>(null);
+  const queryClient = useQueryClient();
+
+  const { data: qrCodes, isPending } = useQuery({ queryKey: ["qr-codes"], queryFn: fetchQrCodes });
+  const { data: dashboard } = useQuery({ queryKey: ["dashboard"], queryFn: fetchDashboard });
+  const qrCode = qrCodes?.[0];
+
+  const createMutation = useMutation({
+    mutationFn: () => createQrCode(),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["qr-codes"] });
+      toast.success("QR code created");
+    },
+    onError: (err) => toast.error(err instanceof ApiError ? err.message : "Could not create QR code"),
+  });
 
   function serializeSvg(): string {
     const svg = svgRef.current;
@@ -78,16 +96,18 @@ export function QrCard() {
   }
 
   async function handleCopyLink() {
-    await navigator.clipboard.writeText(businessReviewUrl);
+    if (!qrCode) return;
+    await navigator.clipboard.writeText(qrCode.reviewUrl);
     toast.success("Link copied to clipboard");
   }
 
   async function handleShare() {
+    if (!qrCode) return;
     if (navigator.share) {
       try {
         await navigator.share({
-          title: `${business.name} — Leave a review`,
-          url: businessReviewUrl,
+          title: `${dashboard?.business.name ?? "Your business"} — Leave a review`,
+          url: qrCode.reviewUrl,
         });
       } catch {
         // user cancelled the share sheet — no-op
@@ -95,6 +115,43 @@ export function QrCard() {
     } else {
       await handleCopyLink();
     }
+  }
+
+  if (isPending) {
+    return (
+      <Card>
+        <CardHeader>
+          <CardTitle>Your review QR code</CardTitle>
+        </CardHeader>
+        <CardContent className="flex flex-col items-center gap-4">
+          <Skeleton className="size-44 rounded-2xl" />
+          <Skeleton className="h-8 w-3/4" />
+        </CardContent>
+      </Card>
+    );
+  }
+
+  if (!qrCode) {
+    return (
+      <Card>
+        <CardHeader>
+          <CardTitle>Your review QR code</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <EmptyState
+            icon={QrCode}
+            title="No QR code yet"
+            description="Generate a QR code so customers can leave you a review."
+            action={
+              <Button onClick={() => createMutation.mutate()} disabled={createMutation.isPending}>
+                {createMutation.isPending && <Loader2 className="animate-spin" />}
+                Generate QR Code
+              </Button>
+            }
+          />
+        </CardContent>
+      </Card>
+    );
   }
 
   return (
@@ -107,7 +164,7 @@ export function QrCard() {
       </CardHeader>
       <CardContent className="flex flex-col items-center gap-4">
         <div className="rounded-2xl border border-border bg-white p-3 shadow-sm">
-          <QrPreview value={businessReviewUrl} size={176} svgRef={svgRef} />
+          <QrPreview value={qrCode.reviewUrl} size={176} svgRef={svgRef} />
         </div>
 
         <button
@@ -115,8 +172,10 @@ export function QrCard() {
           onClick={handleCopyLink}
           className="max-w-full truncate rounded-full bg-muted px-3 py-1 text-xs text-muted-foreground transition-colors hover:bg-muted/70"
         >
-          {businessReviewUrl}
+          {qrCode.reviewUrl}
         </button>
+
+        <p className="text-xs text-muted-foreground">{qrCode.scans} total scans</p>
 
         <div className="grid w-full grid-cols-2 gap-2">
           <Button variant="outline" size="sm" onClick={handleDownloadPng}>

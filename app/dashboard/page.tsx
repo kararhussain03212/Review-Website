@@ -3,10 +3,14 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { motion } from "framer-motion";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
+  AlertCircle,
   Building2,
   ChevronLeft,
   ChevronRight,
+  Clock,
+  CheckCircle2,
   MessageSquare,
   QrCode,
   Repeat2,
@@ -19,6 +23,7 @@ import {
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   PageTransition,
   staggerContainer,
@@ -36,36 +41,134 @@ import { BusinessCard } from "@/components/dashboard/business-card";
 import { ActivityRow } from "@/components/dashboard/activity-item";
 import { QuickActionsPanel } from "@/components/dashboard/quick-actions-panel";
 import { RenewalWidget } from "@/components/dashboard/right-sidebar/RenewalWidget";
+import { PublishingStatusCard } from "@/components/dashboard/PublishingStatusCard";
 import { NotificationsWidget } from "@/components/dashboard/right-sidebar/NotificationsWidget";
 import { LatestReviewsWidget } from "@/components/dashboard/right-sidebar/LatestReviewsWidget";
 import { TipsWidget } from "@/components/dashboard/right-sidebar/TipsWidget";
-import { statMetrics } from "@/lib/dashboard/mock-stats";
-import { reviews as mockReviews } from "@/lib/dashboard/mock-reviews";
-import { activity } from "@/lib/dashboard/mock-activity";
-import { business } from "@/lib/dashboard/mock-business";
 import { useAuthStore } from "@/lib/auth/store";
+import { fetchDashboard } from "@/lib/api/dashboard";
+import { approveReview, rejectReview } from "@/lib/api/reviews";
+import { fetchActivity } from "@/lib/api/activity";
+import { ApiError } from "@/lib/api/client";
 import type { Review } from "@/lib/dashboard/types";
 
 const PAGE_SIZE = 4;
 
+/** Flat placeholder sparkline — real day-by-day history needs the Analytics rollup job (not built yet). */
+function flatTrend(value: number) {
+  return Array.from({ length: 6 }, (_, i) => ({ x: `${i}`, y: value }));
+}
+
 export default function DashboardHomePage() {
   const sessionUser = useAuthStore((s) => s.user);
-  const firstName = sessionUser?.name.split(" ")[0] ?? business.ownerName.split(" ")[0];
-  const [reviews, setReviews] = useState<Review[]>(
-    () => [...mockReviews].sort((a, b) => (a.date < b.date ? 1 : -1))
-  );
+  const firstName = sessionUser?.name.split(" ")[0] ?? "there";
   const [page, setPage] = useState(0);
+  const queryClient = useQueryClient();
 
-  const pageCount = Math.ceil(reviews.length / PAGE_SIZE);
-  const visibleReviews = useMemo(
-    () => reviews.slice(page * PAGE_SIZE, page * PAGE_SIZE + PAGE_SIZE),
-    [reviews, page]
+  const {
+    data: dashboard,
+    isPending,
+    isError,
+    error,
+    refetch,
+  } = useQuery({ queryKey: ["dashboard"], queryFn: fetchDashboard });
+
+  const { data: activity, isPending: activityPending } = useQuery({
+    queryKey: ["activity"],
+    queryFn: fetchActivity,
+  });
+
+  const approveMutation = useMutation({
+    mutationFn: approveReview,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["dashboard"] });
+      queryClient.invalidateQueries({ queryKey: ["reviews"] });
+      toast.success("Review approved");
+    },
+    onError: (err) => toast.error(err instanceof ApiError ? err.message : "Could not approve review"),
+  });
+
+  const rejectMutation = useMutation({
+    mutationFn: rejectReview,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["dashboard"] });
+      queryClient.invalidateQueries({ queryKey: ["reviews"] });
+      toast.success("Review rejected");
+    },
+    onError: (err) => toast.error(err instanceof ApiError ? err.message : "Could not reject review"),
+  });
+
+  const recentReviews: Review[] = useMemo(
+    () =>
+      (dashboard?.recentReviews ?? []).map((r) => ({
+        id: r._id,
+        customerName: r.customerName,
+        customerInitials: r.customerInitials,
+        rating: r.rating,
+        text: r.text,
+        date: r.date,
+        status: r.status,
+        location: r.location ?? "",
+        reply: r.reply,
+      })),
+    [dashboard]
   );
 
-  function updateStatus(id: string, status: Review["status"]) {
-    setReviews((prev) => prev.map((r) => (r.id === id ? { ...r, status } : r)));
-    toast.success(status === "published" ? "Review approved" : "Review rejected");
-  }
+  const pageCount = Math.max(1, Math.ceil(recentReviews.length / PAGE_SIZE));
+  const visibleReviews = useMemo(
+    () => recentReviews.slice(page * PAGE_SIZE, page * PAGE_SIZE + PAGE_SIZE),
+    [recentReviews, page]
+  );
+
+  const statMetrics = dashboard
+    ? [
+        {
+          id: "total-reviews",
+          label: "Total Reviews",
+          value: dashboard.statistics.totalReviews,
+          format: "number" as const,
+          change: 0,
+          icon: MessageSquare,
+          trend: flatTrend(dashboard.statistics.totalReviews),
+        },
+        {
+          id: "pending-reviews",
+          label: "Pending Reviews",
+          value: dashboard.statistics.pendingReviews,
+          format: "number" as const,
+          change: 0,
+          icon: Clock,
+          trend: flatTrend(dashboard.statistics.pendingReviews),
+        },
+        {
+          id: "published-reviews",
+          label: "Published Reviews",
+          value: dashboard.statistics.publishedReviews,
+          format: "number" as const,
+          change: 0,
+          icon: CheckCircle2,
+          trend: flatTrend(dashboard.statistics.publishedReviews),
+        },
+        {
+          id: "average-rating",
+          label: "Average Rating",
+          value: dashboard.statistics.averageRating,
+          format: "rating" as const,
+          change: 0,
+          icon: Star,
+          trend: flatTrend(dashboard.statistics.averageRating),
+        },
+        {
+          id: "qr-scans",
+          label: "QR Code Scans",
+          value: dashboard.statistics.qrScans,
+          format: "number" as const,
+          change: 0,
+          icon: QrCode,
+          trend: flatTrend(dashboard.statistics.qrScans),
+        },
+      ]
+    : [];
 
   return (
     <PageTransition>
@@ -75,7 +178,8 @@ export default function DashboardHomePage() {
             Good morning, {firstName} 👋
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Welcome back to ReviewHub. Here&apos;s how {business.name} is doing today.
+            Welcome back to ReviewHub. Here&apos;s how {dashboard?.business.name ?? "your business"} is
+            doing today.
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -96,16 +200,38 @@ export default function DashboardHomePage() {
 
       <div className="grid gap-6 xl:grid-cols-[1fr_320px]">
         <div className="flex min-w-0 flex-col gap-6">
-          <motion.div
-            variants={staggerContainer}
-            initial="hidden"
-            animate="show"
-            className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4"
-          >
-            {statMetrics.map((metric) => (
-              <StatCard key={metric.id} {...metric} />
-            ))}
-          </motion.div>
+          {isError ? (
+            <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed border-border py-12 text-center">
+              <AlertCircle className="size-8 text-destructive" strokeWidth={1.6} />
+              <p className="text-sm font-medium text-foreground">Couldn&apos;t load your dashboard</p>
+              <p className="max-w-sm text-sm text-muted-foreground">
+                {error instanceof ApiError ? error.message : "Something went wrong. Please try again."}
+              </p>
+              <button
+                onClick={() => refetch()}
+                className="text-sm font-medium text-foreground underline underline-offset-2"
+              >
+                Try again
+              </button>
+            </div>
+          ) : isPending ? (
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              {Array.from({ length: 4 }).map((_, i) => (
+                <Skeleton key={i} className="h-32 w-full" />
+              ))}
+            </div>
+          ) : (
+            <motion.div
+              variants={staggerContainer}
+              initial="hidden"
+              animate="show"
+              className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4"
+            >
+              {statMetrics.map((metric) => (
+                <StatCard key={metric.id} {...metric} />
+              ))}
+            </motion.div>
+          )}
 
           <motion.div
             variants={staggerContainer}
@@ -143,44 +269,58 @@ export default function DashboardHomePage() {
                 </Button>
               </CardHeader>
               <CardContent className="flex flex-col gap-3">
-                <motion.div
-                  variants={staggerContainer}
-                  initial="hidden"
-                  animate="show"
-                  className="flex flex-col gap-3"
-                >
-                  {visibleReviews.map((review) => (
-                    <ReviewCard
-                      key={review.id}
-                      review={review}
-                      onApprove={(id) => updateStatus(id, "published")}
-                      onReject={(id) => updateStatus(id, "rejected")}
-                    />
-                  ))}
-                </motion.div>
-                <div className="flex items-center justify-between pt-1">
-                  <p className="text-xs text-muted-foreground">
-                    Page {page + 1} of {pageCount}
-                  </p>
-                  <div className="flex gap-1.5">
-                    <Button
-                      variant="outline"
-                      size="icon-sm"
-                      disabled={page === 0}
-                      onClick={() => setPage((p) => Math.max(0, p - 1))}
-                    >
-                      <ChevronLeft className="size-4" />
-                    </Button>
-                    <Button
-                      variant="outline"
-                      size="icon-sm"
-                      disabled={page >= pageCount - 1}
-                      onClick={() => setPage((p) => Math.min(pageCount - 1, p + 1))}
-                    >
-                      <ChevronRight className="size-4" />
-                    </Button>
+                {isPending ? (
+                  <div className="flex flex-col gap-3">
+                    {Array.from({ length: 3 }).map((_, i) => (
+                      <Skeleton key={i} className="h-20 w-full" />
+                    ))}
                   </div>
-                </div>
+                ) : recentReviews.length === 0 ? (
+                  <p className="py-8 text-center text-sm text-muted-foreground">
+                    No reviews yet — share your QR code to start collecting them.
+                  </p>
+                ) : (
+                  <>
+                    <motion.div
+                      variants={staggerContainer}
+                      initial="hidden"
+                      animate="show"
+                      className="flex flex-col gap-3"
+                    >
+                      {visibleReviews.map((review) => (
+                        <ReviewCard
+                          key={review.id}
+                          review={review}
+                          onApprove={(id) => approveMutation.mutate(id)}
+                          onReject={(id) => rejectMutation.mutate(id)}
+                        />
+                      ))}
+                    </motion.div>
+                    <div className="flex items-center justify-between pt-1">
+                      <p className="text-xs text-muted-foreground">
+                        Page {page + 1} of {pageCount}
+                      </p>
+                      <div className="flex gap-1.5">
+                        <Button
+                          variant="outline"
+                          size="icon-sm"
+                          disabled={page === 0}
+                          onClick={() => setPage((p) => Math.max(0, p - 1))}
+                        >
+                          <ChevronLeft className="size-4" />
+                        </Button>
+                        <Button
+                          variant="outline"
+                          size="icon-sm"
+                          disabled={page >= pageCount - 1}
+                          onClick={() => setPage((p) => Math.min(pageCount - 1, p + 1))}
+                        >
+                          <ChevronRight className="size-4" />
+                        </Button>
+                      </div>
+                    </div>
+                  </>
+                )}
               </CardContent>
             </Card>
 
@@ -197,11 +337,21 @@ export default function DashboardHomePage() {
               animate="show"
               className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3"
             >
-              <BusinessCard label="Average Rating" value="4.7 / 5" description="Across all locations" icon={Star} />
+              <BusinessCard
+                label="Average Rating"
+                value={dashboard ? `${dashboard.business.rating} / 5` : "—"}
+                description="Across all locations"
+                icon={Star}
+              />
               <BusinessCard label="Total Visitors" value="18,204" description="Estimated from QR scans" icon={Users} />
               <BusinessCard label="Returning Customers" value="38%" description="Scanned more than once" icon={Repeat2} />
               <BusinessCard label="Review Response Rate" value="92%" description="Replied within 24 hours" icon={ReplyAll} />
-              <BusinessCard label="Monthly Reviews" value="166" description="This month so far" icon={MessageSquare} />
+              <BusinessCard
+                label="Monthly Reviews"
+                value={dashboard ? String(dashboard.statistics.totalReviews) : "—"}
+                description="This month so far"
+                icon={MessageSquare}
+              />
               <BusinessCard label="Customer Satisfaction" value="94%" description="Based on reply sentiment" icon={Smile} />
             </motion.div>
           </div>
@@ -212,9 +362,13 @@ export default function DashboardHomePage() {
                 <CardTitle>Recent activity</CardTitle>
               </CardHeader>
               <CardContent className="flex flex-col gap-4">
-                {activity.slice(0, 6).map((item) => (
-                  <ActivityRow key={item.id} item={item} />
-                ))}
+                {activityPending ? (
+                  Array.from({ length: 3 }).map((_, i) => <Skeleton key={i} className="h-10 w-full" />)
+                ) : activity && activity.length > 0 ? (
+                  activity.slice(0, 6).map((item) => <ActivityRow key={item.id} item={item} />)
+                ) : (
+                  <p className="py-4 text-center text-sm text-muted-foreground">No recent activity yet.</p>
+                )}
               </CardContent>
             </Card>
 
@@ -223,6 +377,7 @@ export default function DashboardHomePage() {
         </div>
 
         <div className="hidden flex-col gap-6 xl:flex">
+          <PublishingStatusCard />
           <RenewalWidget />
           <NotificationsWidget />
           <LatestReviewsWidget />

@@ -15,5 +15,9 @@ const reviewSchema = new Schema(
   { timestamps: true }
 );
 
+reviewSchema.index({ businessId: 1, createdAt: -1 });
+reviewSchema.index({ businessId: 1, status: 1 });
+reviewSchema.index({ businessId: 1, rating: 1 });
+
 export type ReviewDoc = InferSchemaType<typeof reviewSchema>;
 export const Review = model("Review", reviewSchema);

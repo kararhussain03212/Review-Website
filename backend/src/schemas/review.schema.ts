@@ -14,5 +14,10 @@ export const updateReviewSchema = z.object({
   reply: z.string().max(2000).optional(),
 });
 
+export const replyReviewSchema = z.object({
+  reply: z.string().min(1).max(2000),
+});
+
 export type CreateReviewInput = z.infer<typeof createReviewSchema>;
 export type UpdateReviewInput = z.infer<typeof updateReviewSchema>;
+export type ReplyReviewInput = z.infer<typeof replyReviewSchema>;

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Bell, Mail, Menu, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -18,7 +19,7 @@ import { ThemeToggle } from "@/components/dashboard/shell/ThemeToggle";
 import { UserMenu } from "@/components/dashboard/shell/UserMenu";
 import { NAV_ITEMS } from "@/lib/dashboard/nav";
 import { useDashboardUIStore } from "@/lib/dashboard/store";
-import { notifications } from "@/lib/dashboard/mock-notifications";
+import { fetchNotifications, markNotificationRead } from "@/lib/api/notifications";
 import { formatRelativeTime } from "@/lib/dashboard/format";
 import { cn } from "@/lib/utils";
 
@@ -30,7 +31,12 @@ function usePageTitle() {
 
 export function Header() {
   const setMobileNavOpen = useDashboardUIStore((s) => s.setMobileNavOpen);
+  const queryClient = useQueryClient();
   const title = usePageTitle();
+  const { data: notifications = [] } = useQuery({
+    queryKey: ["notifications"],
+    queryFn: fetchNotifications,
+  });
   const unreadCount = notifications.filter((n) => !n.read).length;
 
   return (
@@ -106,9 +112,23 @@ export function Header() {
             </DropdownMenuLabel>
             <DropdownMenuSeparator />
             <div className="max-h-80 space-y-0.5 overflow-y-auto">
+              {notifications.length === 0 && (
+                <p className="px-3 py-6 text-center text-xs text-muted-foreground">
+                  You&apos;re all caught up.
+                </p>
+              )}
               {notifications.slice(0, 5).map((n) => (
                 <div
                   key={n.id}
+                  role="button"
+                  tabIndex={0}
+                  onClick={() => {
+                    if (!n.read) {
+                      markNotificationRead(n.id).then(() =>
+                        queryClient.invalidateQueries({ queryKey: ["notifications"] })
+                      );
+                    }
+                  }}
                   className="flex items-start gap-2.5 rounded-md px-1.5 py-2 hover:bg-accent"
                 >
                   <span className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full bg-muted">

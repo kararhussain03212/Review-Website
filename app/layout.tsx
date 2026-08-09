@@ -5,6 +5,7 @@ import { ThemeProvider } from "next-themes";
 import { SmoothScrollProvider } from "@/components/providers/SmoothScrollProvider";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { QueryProvider } from "./providers";
 
 const geistSans = Geist({
   variable: "--font-sans",
@@ -40,10 +41,12 @@ export default function RootLayout({
           enableSystem
           disableTransitionOnChange
         >
-          <TooltipProvider>
-            <SmoothScrollProvider>{children}</SmoothScrollProvider>
-            <Toaster />
-          </TooltipProvider>
+          <QueryProvider>
+            <TooltipProvider>
+              <SmoothScrollProvider>{children}</SmoothScrollProvider>
+              <Toaster />
+            </TooltipProvider>
+          </QueryProvider>
         </ThemeProvider>
       </body>
     </html>

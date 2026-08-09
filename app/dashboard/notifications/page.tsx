@@ -1,29 +1,38 @@
 "use client";
 
-import { useState } from "react";
-import { CheckCheck } from "lucide-react";
+import { AlertCircle, Bell, CheckCheck } from "lucide-react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/dashboard/empty-state";
 import { NotificationRow } from "@/components/dashboard/notification-item";
 import { PageTransition } from "@/components/dashboard/page-transition";
-import { notifications as mockNotifications } from "@/lib/dashboard/mock-notifications";
-import { Bell } from "lucide-react";
-import type { NotificationItem } from "@/lib/dashboard/types";
+import { fetchNotifications, markAllNotificationsRead, markNotificationRead } from "@/lib/api/notifications";
+import { ApiError } from "@/lib/api/client";
 
 export default function NotificationsPage() {
-  const [notifications, setNotifications] = useState<NotificationItem[]>(mockNotifications);
-  const unreadCount = notifications.filter((n) => !n.read).length;
+  const queryClient = useQueryClient();
 
-  function toggleRead(id: string) {
-    setNotifications((prev) =>
-      prev.map((n) => (n.id === id ? { ...n, read: !n.read } : n))
-    );
-  }
+  const { data: notifications, isPending, isError, error, refetch } = useQuery({
+    queryKey: ["notifications"],
+    queryFn: fetchNotifications,
+  });
 
-  function markAllRead() {
-    setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
-  }
+  const markReadMutation = useMutation({
+    mutationFn: markNotificationRead,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["notifications"] }),
+    onError: (err) => toast.error(err instanceof ApiError ? err.message : "Could not update notification"),
+  });
+
+  const markAllReadMutation = useMutation({
+    mutationFn: markAllNotificationsRead,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["notifications"] }),
+    onError: (err) => toast.error(err instanceof ApiError ? err.message : "Could not update notifications"),
+  });
+
+  const unreadCount = notifications?.filter((n) => !n.read).length ?? 0;
 
   return (
     <PageTransition>
@@ -36,7 +45,12 @@ export default function NotificationsPage() {
             {unreadCount > 0 ? `${unreadCount} unread notifications` : "You're all caught up"}
           </p>
         </div>
-        <Button variant="outline" size="sm" onClick={markAllRead} disabled={unreadCount === 0}>
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => markAllReadMutation.mutate()}
+          disabled={unreadCount === 0 || markAllReadMutation.isPending}
+        >
           <CheckCheck /> Mark all as read
         </Button>
       </div>
@@ -46,14 +60,36 @@ export default function NotificationsPage() {
           <CardTitle className="sr-only">All notifications</CardTitle>
         </CardHeader>
         <CardContent className="flex flex-col gap-1">
-          {notifications.length === 0 ? (
+          {isPending ? (
+            <div className="flex flex-col gap-2">
+              {Array.from({ length: 4 }).map((_, i) => (
+                <Skeleton key={i} className="h-16 w-full" />
+              ))}
+            </div>
+          ) : isError ? (
+            <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed border-border py-12 text-center">
+              <AlertCircle className="size-8 text-destructive" strokeWidth={1.6} />
+              <p className="text-sm font-medium text-foreground">Couldn&apos;t load notifications</p>
+              <p className="max-w-sm text-sm text-muted-foreground">
+                {error instanceof ApiError ? error.message : "Something went wrong. Please try again."}
+              </p>
+              <button
+                onClick={() => refetch()}
+                className="text-sm font-medium text-foreground underline underline-offset-2"
+              >
+                Try again
+              </button>
+            </div>
+          ) : notifications && notifications.length === 0 ? (
             <EmptyState icon={Bell} title="No notifications" description="You'll see updates here as they happen." />
           ) : (
-            notifications.map((notification) => (
+            notifications?.map((notification) => (
               <NotificationRow
                 key={notification.id}
                 notification={notification}
-                onToggleRead={toggleRead}
+                onToggleRead={(id) => {
+                  if (!notification.read) markReadMutation.mutate(id);
+                }}
               />
             ))
           )}

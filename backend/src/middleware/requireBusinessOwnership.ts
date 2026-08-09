@@ -1,4 +1,5 @@
 import type { NextFunction, Request, Response } from "express";
+import { fail } from "../utils/apiResponse.js";
 
 /**
  * Ensures the authenticated user is linked to a business before hitting any
@@ -6,7 +7,7 @@ import type { NextFunction, Request, Response } from "express";
  */
 export function requireBusiness(req: Request, res: Response, next: NextFunction) {
   if (!req.user?.businessId) {
-    return res.status(403).json({ error: "No business associated with this account yet" });
+    return fail(res, "No business associated with this account yet", 403);
   }
   next();
   return;

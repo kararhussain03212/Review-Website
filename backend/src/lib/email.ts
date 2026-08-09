@@ -23,3 +23,20 @@ export async function sendResetPasswordEmail(to: string, url: string) {
            <p>If you didn't request this, you can safely ignore this email.</p>`,
   });
 }
+
+export async function sendInvitationEmail(
+  to: string,
+  businessName: string,
+  role: string,
+  url: string
+) {
+  await resend.emails.send({
+    from: env.RESEND_FROM_EMAIL,
+    to,
+    subject: `You've been invited to join ${businessName} on ReviewHub`,
+    html: `<p>You've been invited to join <strong>${businessName}</strong> on ReviewHub.</p>
+           <p>You've been invited as a ${role === "manager" ? "Manager" : "Staff"} member.</p>
+           <p><a href="${url}">Accept invitation</a></p>
+           <p>This invitation expires in 7 days.</p>`,
+  });
+}

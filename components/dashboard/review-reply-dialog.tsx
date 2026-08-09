@@ -15,21 +15,35 @@ import {
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { StarRating } from "@/components/dashboard/star-rating";
+import { replyToReview } from "@/lib/api/reviews";
+import { ApiError } from "@/lib/api/client";
 import type { Review } from "@/lib/dashboard/types";
 
-export function ReviewReplyDialog({ review, compact = false }: { review: Review; compact?: boolean }) {
+interface ReviewReplyDialogProps {
+  review: Review;
+  compact?: boolean;
+  onReplied?: () => void;
+}
+
+export function ReviewReplyDialog({ review, compact = false, onReplied }: ReviewReplyDialogProps) {
   const [open, setOpen] = useState(false);
   const [message, setMessage] = useState(review.reply ?? "");
   const [submitting, setSubmitting] = useState(false);
 
   async function handleSubmit() {
     setSubmitting(true);
-    await new Promise((r) => setTimeout(r, 600));
-    setSubmitting(false);
-    setOpen(false);
-    toast.success("Reply sent", {
-      description: `${review.customerName} will be notified of your response.`,
-    });
+    try {
+      await replyToReview(review.id, message);
+      setOpen(false);
+      toast.success("Reply sent", {
+        description: `${review.customerName} will be notified of your response.`,
+      });
+      onReplied?.();
+    } catch (err) {
+      toast.error(err instanceof ApiError ? err.message : "Could not send reply");
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   return (

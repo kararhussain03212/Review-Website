@@ -1,4 +1,5 @@
 import {
+  Building2,
   CheckCircle2,
   CreditCard,
   MessageSquare,
@@ -17,7 +18,10 @@ const ICONS: Record<ActivityType, LucideIcon> = {
   review_rejected: XCircle,
   subscription_renewed: CreditCard,
   employee_added: UserPlus,
+  employee_joined: UserPlus,
   qr_downloaded: QrCode,
+  qr_created: QrCode,
+  business_updated: Building2,
 };
 
 const COLORS: Record<ActivityType, string> = {
@@ -26,7 +30,10 @@ const COLORS: Record<ActivityType, string> = {
   review_rejected: "bg-red-500/10 text-red-600 dark:text-red-400",
   subscription_renewed: "bg-violet-500/10 text-violet-600 dark:text-violet-400",
   employee_added: "bg-amber-500/10 text-amber-600 dark:text-amber-400",
+  employee_joined: "bg-amber-500/10 text-amber-600 dark:text-amber-400",
   qr_downloaded: "bg-cyan-500/10 text-cyan-600 dark:text-cyan-400",
+  qr_created: "bg-cyan-500/10 text-cyan-600 dark:text-cyan-400",
+  business_updated: "bg-slate-500/10 text-slate-600 dark:text-slate-400",
 };
 
 export function ActivityRow({ item }: { item: ActivityItem }) {

@@ -1,7 +1,7 @@
 "use client";
 
 import type { ColumnDef } from "@tanstack/react-table";
-import { MoreHorizontal, ShieldOff, UserCheck } from "lucide-react";
+import { MoreHorizontal, ShieldOff, UserCheck, XCircle } from "lucide-react";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -12,18 +12,24 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { formatDate } from "@/lib/dashboard/format";
-import type { Employee } from "@/lib/dashboard/types";
+import type { EmployeeRow } from "@/lib/api/employees";
 import { cn } from "@/lib/utils";
 
-const STATUS_STYLES: Record<Employee["status"], string> = {
+const STATUS_STYLES: Record<EmployeeRow["status"], string> = {
   active: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400",
   invited: "bg-amber-500/10 text-amber-600 dark:text-amber-400",
   suspended: "bg-red-500/10 text-red-600 dark:text-red-400",
 };
 
-export function buildEmployeesColumns(
-  onToggleStatus?: (id: string) => void
-): ColumnDef<Employee>[] {
+interface EmployeesColumnsOptions {
+  onToggleStatus?: (id: string) => void;
+  onCancelInvite?: (id: string) => void;
+}
+
+export function buildEmployeesColumns({
+  onToggleStatus,
+  onCancelInvite,
+}: EmployeesColumnsOptions = {}): ColumnDef<EmployeeRow>[] {
   return [
     {
       accessorKey: "name",
@@ -40,17 +46,20 @@ export function buildEmployeesColumns(
         </div>
       ),
     },
-    { accessorKey: "role", header: "Role" },
+    { accessorKey: "role", header: "Role", cell: ({ row }) => <span className="capitalize">{row.original.role}</span> },
     {
       accessorKey: "reviewsHandled",
       header: "Reviews handled",
-      cell: ({ row }) => (
-        <span className="text-sm text-muted-foreground">{row.original.reviewsHandled}</span>
-      ),
+      cell: ({ row }) =>
+        row.original.kind === "invitation" ? (
+          <span className="text-sm text-muted-foreground">—</span>
+        ) : (
+          <span className="text-sm text-muted-foreground">{row.original.reviewsHandled}</span>
+        ),
     },
     {
       accessorKey: "joinedDate",
-      header: "Joined",
+      header: "Joined / Invited",
       cell: ({ row }) => (
         <span className="text-sm text-muted-foreground">{formatDate(row.original.joinedDate)}</span>
       ),
@@ -78,7 +87,11 @@ export function buildEmployeesColumns(
               <MoreHorizontal className="size-4" />
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
-              {row.original.status !== "active" ? (
+              {row.original.kind === "invitation" ? (
+                <DropdownMenuItem variant="destructive" onClick={() => onCancelInvite?.(row.original.id)}>
+                  <XCircle /> Cancel invitation
+                </DropdownMenuItem>
+              ) : row.original.status !== "active" ? (
                 <DropdownMenuItem onClick={() => onToggleStatus?.(row.original.id)}>
                   <UserCheck /> Activate
                 </DropdownMenuItem>

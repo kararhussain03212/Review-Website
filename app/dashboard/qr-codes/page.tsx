@@ -10,6 +10,7 @@ import {
   YAxis,
 } from "recharts";
 import { MapPin, TrendingUp } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
 import { PageTransition } from "@/components/dashboard/page-transition";
 import { ChartCard } from "@/components/dashboard/chart-card";
 import { ChartTooltip } from "@/components/dashboard/charts/chart-tooltip";
@@ -30,11 +31,16 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
+// Per-location scan breakdown isn't tracked by the backend yet (only
+// aggregate scans-per-QR-code are) — this table/chart still uses mock data.
 import { qrLocations, qrScansTrend } from "@/lib/dashboard/mock-qr";
+import { fetchQrCodes } from "@/lib/api/qr-codes";
 import { formatNumber } from "@/lib/dashboard/format";
 
 export default function QrCodesPage() {
-  const totalScans = qrLocations.reduce((sum, loc) => sum + loc.scans, 0);
+  const { data: qrCodes } = useQuery({ queryKey: ["qr-codes"], queryFn: fetchQrCodes });
+  const totalScans = qrCodes?.reduce((sum, qr) => sum + qr.scans, 0) ?? 0;
+  const mockLocationScans = qrLocations.reduce((sum, loc) => sum + loc.scans, 0);
 
   return (
     <PageTransition>
@@ -99,7 +105,7 @@ export default function QrCodesPage() {
                     </Badge>
                   </TableCell>
                   <TableCell className="text-right text-muted-foreground">
-                    {Math.round((location.scans / totalScans) * 100)}%
+                    {Math.round((location.scans / mockLocationScans) * 100)}%
                   </TableCell>
                 </TableRow>
               ))}

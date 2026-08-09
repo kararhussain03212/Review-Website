@@ -53,7 +53,10 @@ export type ActivityType =
   | "review_rejected"
   | "subscription_renewed"
   | "employee_added"
-  | "qr_downloaded";
+  | "employee_joined"
+  | "qr_downloaded"
+  | "qr_created"
+  | "business_updated";
 
 export interface ActivityItem {
   id: string;

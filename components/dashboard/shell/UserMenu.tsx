@@ -1,6 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import { useQuery } from "@tanstack/react-query";
 import {
   Building2,
   ChevronDown,
@@ -19,15 +20,15 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
-import { business } from "@/lib/dashboard/mock-business";
-import { subscription } from "@/lib/dashboard/mock-subscription";
+import { fetchSubscription } from "@/lib/api/subscription";
 import { useAuthStore } from "@/lib/auth/store";
 
 export function UserMenu() {
   const router = useRouter();
   const sessionUser = useAuthStore((s) => s.user);
   const logout = useAuthStore((s) => s.logout);
-  const ownerName = sessionUser?.name ?? business.ownerName;
+  const ownerName = sessionUser?.name ?? "Account";
+  const { data: subscription } = useQuery({ queryKey: ["subscription"], queryFn: fetchSubscription });
   const initials = ownerName
     .split(" ")
     .map((part) => part[0])
@@ -45,9 +46,11 @@ export function UserMenu() {
         <div className="hidden flex-col leading-tight sm:flex">
           <span className="text-sm font-medium text-foreground">{ownerName}</span>
         </div>
-        <Badge variant="secondary" className="hidden lg:inline-flex">
-          {subscription.tier}
-        </Badge>
+        {subscription && (
+          <Badge variant="secondary" className="hidden lg:inline-flex">
+            {subscription.tier}
+          </Badge>
+        )}
         <ChevronDown className="size-3.5 text-muted-foreground" />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-56">

@@ -26,6 +26,7 @@ const STATUS_STYLES: Record<Review["status"], string> = {
 interface ReviewsColumnsOptions {
   onApprove?: (id: string) => void;
   onReject?: (id: string) => void;
+  onReplied?: () => void;
 }
 
 const exactFilter = <T,>(row: { getValue: (id: string) => T }, columnId: string, filterValue: string) =>
@@ -34,6 +35,7 @@ const exactFilter = <T,>(row: { getValue: (id: string) => T }, columnId: string,
 export function buildReviewsColumns({
   onApprove,
   onReject,
+  onReplied,
 }: ReviewsColumnsOptions = {}): ColumnDef<Review>[] {
   return [
     {
@@ -104,7 +106,7 @@ export function buildReviewsColumns({
         const review = row.original;
         return (
           <div className="flex items-center justify-end gap-1">
-            <ReviewReplyDialog review={review} compact />
+            <ReviewReplyDialog review={review} compact onReplied={onReplied} />
             {review.status === "pending" && (
               <>
                 <Button

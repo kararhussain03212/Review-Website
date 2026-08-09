@@ -14,6 +14,11 @@ import { subscriptionRouter } from "./routes/subscription.routes.js";
 import { billingRouter } from "./routes/billing.routes.js";
 import { notificationsRouter } from "./routes/notifications.routes.js";
 import { activityRouter } from "./routes/activity.routes.js";
+import { dashboardRouter } from "./routes/dashboard.routes.js";
+import { analyticsRouter } from "./routes/analytics.routes.js";
+import { publicRouter } from "./routes/public.routes.js";
+import { adminRouter } from "./routes/admin.routes.js";
+import { invitationsRouter } from "./routes/invitations.routes.js";
 import { errorHandler } from "./middleware/errorHandler.js";
 
 export function createApp() {
@@ -22,7 +27,18 @@ export function createApp() {
   app.use(helmet());
   app.use(
     cors({
-      origin: env.FRONTEND_URL,
+      origin(origin, callback) {
+        // No Origin header (curl, server-to-server) — allow.
+        if (!origin) return callback(null, true);
+        if (origin === env.FRONTEND_URL) return callback(null, true);
+        // In dev, Next often falls back to the next free port (3001, 3002, …)
+        // when 3000 is already taken — trust any localhost port rather than
+        // hardcoding one and breaking every time that happens.
+        if (env.NODE_ENV !== "production" && /^http:\/\/localhost:\d+$/.test(origin)) {
+          return callback(null, true);
+        }
+        return callback(new Error("Not allowed by CORS"));
+      },
       credentials: true,
     })
   );
@@ -47,6 +63,11 @@ export function createApp() {
   app.use("/api/billing", billingRouter);
   app.use("/api/notifications", notificationsRouter);
   app.use("/api/activity", activityRouter);
+  app.use("/api/dashboard", dashboardRouter);
+  app.use("/api/analytics", analyticsRouter);
+  app.use("/api/public", publicRouter);
+  app.use("/api/admin", adminRouter);
+  app.use("/api/invitations", invitationsRouter);
 
   app.use(errorHandler);
 
