@@ -9,10 +9,12 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { QrCode as QrCodeIcon } from "lucide-react";
+import { AlertCircle, QrCode as QrCodeIcon } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { PageTransition } from "@/components/dashboard/page-transition";
 import { ChartCard } from "@/components/dashboard/chart-card";
+import { ChartCardSkeleton } from "@/components/dashboard/skeletons/chart-card-skeleton";
+import { TableSkeleton } from "@/components/dashboard/skeletons/table-skeleton";
 import { ChartTooltip } from "@/components/dashboard/charts/chart-tooltip";
 import { QrCard } from "@/components/dashboard/qr-card";
 import { EmptyState } from "@/components/dashboard/empty-state";
@@ -33,10 +35,20 @@ import {
 } from "@/components/ui/table";
 import { fetchQrCodes, fetchQrScanTrend } from "@/lib/api/qr-codes";
 import { formatNumber } from "@/lib/dashboard/format";
+import { ApiError } from "@/lib/api/client";
 
 export default function QrCodesPage() {
-  const { data: qrCodes } = useQuery({ queryKey: ["qr-codes"], queryFn: fetchQrCodes });
-  const { data: scanTrend } = useQuery({ queryKey: ["qr-scan-trend"], queryFn: fetchQrScanTrend });
+  const {
+    data: qrCodes,
+    isPending: qrCodesPending,
+    isError: qrCodesError,
+    error: qrCodesErrorObj,
+    refetch: refetchQrCodes,
+  } = useQuery({ queryKey: ["qr-codes"], queryFn: fetchQrCodes });
+  const { data: scanTrend, isPending: trendPending } = useQuery({
+    queryKey: ["qr-scan-trend"],
+    queryFn: fetchQrScanTrend,
+  });
   const totalScans = qrCodes?.reduce((sum, qr) => sum + qr.scans, 0) ?? 0;
 
   return (
@@ -53,21 +65,25 @@ export default function QrCodesPage() {
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[340px_1fr]">
         <QrCard />
 
-        <ChartCard
-          title="Scan activity"
-          description={`${formatNumber(totalScans)} total scans in the last 7 days`}
-          height={220}
-        >
-          <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={scanTrend ?? []} margin={{ top: 4, right: 8, bottom: 0, left: -20 }}>
-              <CartesianGrid vertical={false} stroke="var(--color-border)" strokeDasharray="3 3" />
-              <XAxis dataKey="label" tickLine={false} axisLine={false} fontSize={12} stroke="var(--color-muted-foreground)" />
-              <YAxis tickLine={false} axisLine={false} fontSize={12} stroke="var(--color-muted-foreground)" allowDecimals={false} />
-              <Tooltip content={<ChartTooltip />} cursor={{ fill: "var(--color-muted)" }} />
-              <Bar dataKey="scans" name="Scans" fill="var(--color-chart-2)" radius={[6, 6, 0, 0]} />
-            </BarChart>
-          </ResponsiveContainer>
-        </ChartCard>
+        {trendPending ? (
+          <ChartCardSkeleton height={220} />
+        ) : (
+          <ChartCard
+            title="Scan activity"
+            description={`${formatNumber(totalScans)} total scans in the last 7 days`}
+            height={220}
+          >
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={scanTrend ?? []} margin={{ top: 4, right: 8, bottom: 0, left: -20 }}>
+                <CartesianGrid vertical={false} stroke="var(--color-border)" strokeDasharray="3 3" />
+                <XAxis dataKey="label" tickLine={false} axisLine={false} fontSize={12} stroke="var(--color-muted-foreground)" />
+                <YAxis tickLine={false} axisLine={false} fontSize={12} stroke="var(--color-muted-foreground)" allowDecimals={false} />
+                <Tooltip content={<ChartTooltip />} cursor={{ fill: "var(--color-muted)" }} />
+                <Bar dataKey="scans" name="Scans" fill="var(--color-chart-2)" radius={[6, 6, 0, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
+          </ChartCard>
+        )}
       </div>
 
       <Card>
@@ -76,7 +92,23 @@ export default function QrCodesPage() {
           <CardDescription>How each of your QR codes is performing</CardDescription>
         </CardHeader>
         <CardContent>
-          {qrCodes && qrCodes.length > 0 ? (
+          {qrCodesPending ? (
+            <TableSkeleton rows={4} />
+          ) : qrCodesError ? (
+            <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed border-border py-12 text-center">
+              <AlertCircle className="size-8 text-destructive" strokeWidth={1.6} />
+              <p className="text-sm font-medium text-foreground">Couldn&apos;t load your QR codes</p>
+              <p className="max-w-sm text-sm text-muted-foreground">
+                {qrCodesErrorObj instanceof ApiError ? qrCodesErrorObj.message : "Something went wrong. Please try again."}
+              </p>
+              <button
+                onClick={() => refetchQrCodes()}
+                className="text-sm font-medium text-foreground underline underline-offset-2"
+              >
+                Try again
+              </button>
+            </div>
+          ) : qrCodes && qrCodes.length > 0 ? (
             <Table>
               <TableHeader>
                 <TableRow className="hover:bg-transparent">

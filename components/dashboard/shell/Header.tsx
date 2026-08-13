@@ -3,9 +3,8 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Bell, Mail, Menu, Search } from "lucide-react";
+import { Bell, Menu } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
 import {
   DropdownMenu,
@@ -17,6 +16,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { ThemeToggle } from "@/components/dashboard/shell/ThemeToggle";
 import { UserMenu } from "@/components/dashboard/shell/UserMenu";
+import { GlobalSearch } from "@/components/dashboard/shell/GlobalSearch";
 import { NAV_ITEMS } from "@/lib/dashboard/nav";
 import { useDashboardUIStore } from "@/lib/dashboard/store";
 import { fetchNotifications, markNotificationRead } from "@/lib/api/notifications";
@@ -55,36 +55,9 @@ export function Header() {
         {title}
       </h1>
 
-      <div className="relative ml-auto hidden max-w-xs flex-1 sm:block">
-        <Search className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground" />
-        <Input
-          type="search"
-          placeholder="Search reviews, employees..."
-          className="h-8 pl-8"
-        />
-      </div>
+      <GlobalSearch />
 
       <div className={cn("flex items-center gap-1", "ml-auto sm:ml-0")}>
-        <DropdownMenu>
-          <DropdownMenuTrigger
-            render={
-              <Button variant="ghost" size="icon" aria-label="Messages" />
-            }
-          >
-            <Mail className="size-4" />
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-72">
-            <DropdownMenuLabel>Messages</DropdownMenuLabel>
-            <DropdownMenuSeparator />
-            <div className="flex flex-col items-center gap-1 px-3 py-6 text-center">
-              <Mail className="size-5 text-muted-foreground" />
-              <p className="text-xs text-muted-foreground">
-                No new messages yet.
-              </p>
-            </div>
-          </DropdownMenuContent>
-        </DropdownMenu>
-
         <DropdownMenu>
           <DropdownMenuTrigger
             render={
