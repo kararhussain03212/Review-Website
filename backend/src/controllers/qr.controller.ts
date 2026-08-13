@@ -1,7 +1,9 @@
 import type { Request, Response } from "express";
-import { randomUUID } from "node:crypto";
+import { randomBytes } from "node:crypto";
+import { Types } from "mongoose";
 import { QrCode } from "../models/QrCode.js";
 import { QrLocation } from "../models/QrLocation.js";
+import { QrScan } from "../models/QrScan.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
 import { assertOwnedByBusiness } from "../middleware/requireBusinessOwnership.js";
 import { ok, fail } from "../utils/apiResponse.js";
@@ -28,7 +30,8 @@ export const createQrCode = asyncHandler(async (req: Request, res: Response) => 
   }
 
   const body = req.body as CreateQrCodeInput;
-  const slug = randomUUID().slice(0, 8);
+  // 12 random bytes (96 bits) base64url-encoded — unguessable and URL-safe.
+  const slug = randomBytes(12).toString("base64url");
   const qrCode = await QrCode.create({
     businessId: req.user!.businessId,
     name: body?.name || "QR Code",
@@ -55,6 +58,37 @@ export const deleteQrCode = asyncHandler(async (req: Request, res: Response) => 
 
   await qrCode.deleteOne();
   res.status(204).send();
+});
+
+const DAY_LABELS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const TREND_DAYS = 7;
+
+export const getScanTrend = asyncHandler(async (req: Request, res: Response) => {
+  // Calendar week starting Monday, not a rolling 7-day window.
+  const startOfWeek = new Date();
+  startOfWeek.setHours(0, 0, 0, 0);
+  const daysSinceMonday = (startOfWeek.getDay() + 6) % 7;
+  startOfWeek.setDate(startOfWeek.getDate() - daysSinceMonday);
+
+  const rows = await QrScan.aggregate([
+    { $match: { businessId: new Types.ObjectId(req.user!.businessId), timestamp: { $gte: startOfWeek } } },
+    {
+      $group: {
+        _id: { $dateToString: { format: "%Y-%m-%d", date: "$timestamp" } },
+        scans: { $sum: 1 },
+      },
+    },
+  ]);
+  const byDay = new Map(rows.map((row) => [row._id, row.scans as number]));
+
+  const trend = Array.from({ length: TREND_DAYS }, (_, i) => {
+    const date = new Date(startOfWeek);
+    date.setDate(startOfWeek.getDate() + i);
+    const key = date.toISOString().slice(0, 10);
+    return { label: DAY_LABELS[date.getDay()], date: key, scans: byDay.get(key) ?? 0 };
+  });
+
+  ok(res, trend);
 });
 
 export const listQrLocations = asyncHandler(async (req: Request, res: Response) => {

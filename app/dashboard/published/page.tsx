@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { motion } from "framer-motion";
+import { useQuery } from "@tanstack/react-query";
 import {
   Select,
   SelectContent,
@@ -15,18 +16,23 @@ import {
 } from "@/components/dashboard/page-transition";
 import { ReviewCard } from "@/components/dashboard/review-card";
 import { EmptyState } from "@/components/dashboard/empty-state";
-import { reviews } from "@/lib/dashboard/mock-reviews";
+import { Skeleton } from "@/components/ui/skeleton";
+import { fetchReviews } from "@/lib/api/reviews";
 import { CheckCircle2 } from "lucide-react";
 
 export default function PublishedReviewsPage() {
   const [ratingFilter, setRatingFilter] = useState<string>("all");
+  const { data: reviews = [], isPending } = useQuery({
+    queryKey: ["reviews"],
+    queryFn: fetchReviews,
+  });
 
   const published = useMemo(
     () =>
       reviews
         .filter((r) => r.status === "published")
         .filter((r) => ratingFilter === "all" || String(r.rating) === ratingFilter),
-    [ratingFilter]
+    [reviews, ratingFilter]
   );
 
   return (
@@ -55,7 +61,18 @@ export default function PublishedReviewsPage() {
         </Select>
       </div>
 
-      {published.length === 0 ? (
+      {isPending ? (
+        <motion.div
+          variants={staggerContainer}
+          initial="hidden"
+          animate="show"
+          className="grid grid-cols-1 gap-4 lg:grid-cols-2"
+        >
+          {Array.from({ length: 2 }).map((_, i) => (
+            <Skeleton key={i} className="h-48 w-full" />
+          ))}
+        </motion.div>
+      ) : published.length === 0 ? (
         <EmptyState
           icon={CheckCircle2}
           title="No published reviews yet"

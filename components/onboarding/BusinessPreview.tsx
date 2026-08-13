@@ -18,21 +18,19 @@ export function BusinessPreview({ business, status }: { business: BusinessRecord
       <Card className="overflow-hidden py-0">
         <div className="relative aspect-[21/9] w-full bg-muted">
           {business.coverImageUrl && (
-            <Image src={business.coverImageUrl} alt="" fill className="object-cover" />
+            <Image src={business.coverImageUrl} alt="" fill sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw" className="object-cover" />
           )}
-        </div>
-        <CardContent className="flex flex-col gap-3 pb-6">
-          <div className="-mt-10 flex items-end gap-3">
-            <div className="flex size-20 items-center justify-center overflow-hidden rounded-2xl border-4 border-background bg-muted shadow-sm">
-              {business.logoUrl ? (
-                <Image src={business.logoUrl} alt="" width={80} height={80} className="size-full object-cover" />
-              ) : (
-                <span className="text-lg font-semibold text-muted-foreground">
-                  {business.name.slice(0, 2).toUpperCase()}
-                </span>
-              )}
-            </div>
+          <div className="absolute bottom-4 left-6 flex size-20 items-center justify-center overflow-hidden rounded-2xl border-4 border-background bg-muted shadow-sm">
+            {business.logoUrl ? (
+              <Image src={business.logoUrl} alt="" width={80} height={80} className="size-full object-cover" />
+            ) : (
+              <span className="text-lg font-semibold text-muted-foreground">
+                {business.name.slice(0, 2).toUpperCase()}
+              </span>
+            )}
           </div>
+        </div>
+        <CardContent className="flex flex-col gap-3 pb-6 pt-6">
           <div>
             <h3 className="font-heading text-xl font-semibold text-foreground">{business.name}</h3>
             <p className="text-sm text-muted-foreground">{business.category}</p>

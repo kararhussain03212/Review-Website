@@ -1,13 +1,38 @@
+"use client";
+
 import Link from "next/link";
+import { useQuery } from "@tanstack/react-query";
 import { CreditCard } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { Button } from "@/components/ui/button";
-import { subscription } from "@/lib/dashboard/mock-subscription";
+import { Skeleton } from "@/components/ui/skeleton";
+import { fetchSubscription } from "@/lib/api/subscription";
 import { formatDate } from "@/lib/dashboard/format";
 
 export function RenewalWidget() {
-  const usagePercent = Math.round((subscription.reviewsUsed / subscription.reviewsLimit) * 100);
+  const { data: subscription, isPending } = useQuery({ queryKey: ["subscription"], queryFn: fetchSubscription });
+  const usagePercent = subscription ? Math.round((subscription.reviewsUsed / subscription.reviewsLimit) * 100) : 0;
+
+  if (isPending) {
+    return (
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <CreditCard className="size-4 text-muted-foreground" />
+            Subscription
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="flex flex-col gap-3">
+          <Skeleton className="h-5 w-full" />
+          <Skeleton className="h-4 w-full" />
+          <Skeleton className="h-6 w-full" />
+        </CardContent>
+      </Card>
+    );
+  }
+
+  if (!subscription) return null;
 
   return (
     <Card>

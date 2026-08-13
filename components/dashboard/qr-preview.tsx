@@ -1,63 +1,7 @@
-function hashString(input: string): number {
-  let hash = 7;
-  for (let i = 0; i < input.length; i++) {
-    hash = (hash * 31 + input.charCodeAt(i)) >>> 0;
-  }
-  return hash;
-}
+"use client";
 
-function mulberry32(seed: number) {
-  let a = seed;
-  return function () {
-    a |= 0;
-    a = (a + 0x6d2b79f5) | 0;
-    let t = Math.imul(a ^ (a >>> 15), 1 | a);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
-const GRID = 21;
-const FINDER_SIZE = 7;
-
-function isFinderZone(row: number, col: number) {
-  const inTopLeft = row < FINDER_SIZE && col < FINDER_SIZE;
-  const inTopRight = row < FINDER_SIZE && col >= GRID - FINDER_SIZE;
-  const inBottomLeft = row >= GRID - FINDER_SIZE && col < FINDER_SIZE;
-  return inTopLeft || inTopRight || inBottomLeft;
-}
-
-function finderPattern(row: number, col: number, originRow: number, originCol: number) {
-  const r = row - originRow;
-  const c = col - originCol;
-  if (r < 0 || r >= FINDER_SIZE || c < 0 || c >= FINDER_SIZE) return false;
-  const isBorder = r === 0 || r === FINDER_SIZE - 1 || c === 0 || c === FINDER_SIZE - 1;
-  const isCore = r >= 2 && r <= 4 && c >= 2 && c <= 4;
-  return isBorder || isCore;
-}
-
-export function buildQrMatrix(seedInput: string): boolean[][] {
-  const rand = mulberry32(hashString(seedInput));
-  const matrix: boolean[][] = [];
-
-  for (let row = 0; row < GRID; row++) {
-    const rowCells: boolean[] = [];
-    for (let col = 0; col < GRID; col++) {
-      if (isFinderZone(row, col)) {
-        const cell =
-          finderPattern(row, col, 0, 0) ||
-          finderPattern(row, col, 0, GRID - FINDER_SIZE) ||
-          finderPattern(row, col, GRID - FINDER_SIZE, 0);
-        rowCells.push(cell);
-      } else {
-        rowCells.push(rand() > 0.56);
-      }
-    }
-    matrix.push(rowCells);
-  }
-
-  return matrix;
-}
+import { useEffect, useRef, useState } from "react";
+import QRCode from "qrcode";
 
 interface QrPreviewProps {
   value: string;
@@ -66,35 +10,63 @@ interface QrPreviewProps {
   svgRef?: React.Ref<SVGSVGElement>;
 }
 
+/**
+ * Renders a real, standards-compliant QR code (via the `qrcode` package) that
+ * encodes `value` — not a decorative placeholder. The library gives us an SVG
+ * string, which we inject and then hand the live <svg> node back through
+ * `svgRef` so callers (e.g. qr-card.tsx) can still serialize/export it.
+ */
 export function QrPreview({ value, size = 200, className, svgRef }: QrPreviewProps) {
-  const matrix = buildQrMatrix(value);
-  const cell = size / GRID;
+  const containerRef = useRef<HTMLDivElement>(null);
+  const [error, setError] = useState(false);
 
-  return (
-    <svg
-      ref={svgRef}
-      viewBox={`0 0 ${size} ${size}`}
-      width={size}
-      height={size}
-      className={className}
-      role="img"
-      aria-label="QR code preview"
-    >
-      <rect width={size} height={size} fill="white" rx={12} />
-      {matrix.map((rowCells, row) =>
-        rowCells.map((filled, col) =>
-          filled ? (
-            <rect
-              key={`${row}-${col}`}
-              x={col * cell}
-              y={row * cell}
-              width={cell + 0.5}
-              height={cell + 0.5}
-              fill="black"
-            />
-          ) : null
-        )
-      )}
-    </svg>
-  );
+  useEffect(() => {
+    let cancelled = false;
+    setError(false);
+
+    QRCode.toString(value, {
+      type: "svg",
+      margin: 1,
+      errorCorrectionLevel: "M",
+      color: { dark: "#000000", light: "#ffffff" },
+    })
+      .then((svgMarkup) => {
+        if (cancelled || !containerRef.current) return;
+        containerRef.current.innerHTML = svgMarkup;
+
+        const svg = containerRef.current.querySelector("svg");
+        if (svg) {
+          svg.setAttribute("width", String(size));
+          svg.setAttribute("height", String(size));
+          svg.setAttribute("role", "img");
+          svg.setAttribute("aria-label", "QR code for review link");
+          if (typeof svgRef === "function") svgRef(svg);
+          else if (svgRef && "current" in svgRef) (svgRef as React.RefObject<SVGSVGElement | null>).current = svg;
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setError(true);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [value, size, svgRef]);
+
+  if (error) {
+    return (
+      <div
+        className={className}
+        style={{ width: size, height: size }}
+        role="img"
+        aria-label="QR code failed to load"
+      >
+        <p className="flex h-full items-center justify-center text-center text-xs text-muted-foreground">
+          Couldn&apos;t generate QR code
+        </p>
+      </div>
+    );
+  }
+
+  return <div ref={containerRef} className={className} style={{ width: size, height: size }} />;
 }

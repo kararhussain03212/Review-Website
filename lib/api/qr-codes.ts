@@ -56,3 +56,13 @@ export async function setQrCodeActive(id: string, active: boolean): Promise<QrCo
 export async function deleteQrCode(id: string): Promise<void> {
   await apiFetch(`/api/qr-codes/${id}`, { method: "DELETE" });
 }
+
+export interface QrScanTrendPoint {
+  label: string;
+  date: string;
+  scans: number;
+}
+
+export async function fetchQrScanTrend(): Promise<QrScanTrendPoint[]> {
+  return apiFetch<QrScanTrendPoint[]>("/api/qr-codes/scans/trend");
+}

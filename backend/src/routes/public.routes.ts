@@ -1,4 +1,5 @@
 import { Router } from "express";
+import multer from "multer";
 import { validate } from "../middleware/validate.js";
 import {
   listPublicBusinessesQuerySchema,
@@ -16,6 +17,8 @@ import {
 /** No requireAuth here on purpose — these are the anonymous customer-facing endpoints. */
 export const publicRouter = Router();
 
+const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 5 * 1024 * 1024 } });
+
 publicRouter.get("/businesses", validate(listPublicBusinessesQuerySchema, "query"), listPublicBusinesses);
 publicRouter.get("/businesses/:slug", getPublicBusinessBySlug);
 publicRouter.get(
@@ -28,4 +31,9 @@ publicRouter.get(
 // The token (QrCode.slug) resolves the business server-side; it is never
 // accepted as a client-supplied businessId.
 publicRouter.get("/qr/:token", getQrReviewInfo);
-publicRouter.post("/qr/:token/reviews", validate(submitQrReviewSchema), submitQrReview);
+publicRouter.post(
+  "/qr/:token/reviews",
+  upload.single("image"),
+  validate(submitQrReviewSchema),
+  submitQrReview
+);

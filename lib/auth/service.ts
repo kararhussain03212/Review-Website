@@ -82,6 +82,22 @@ export async function resetPassword(token: string, password: string) {
   return { ok: true as const };
 }
 
+export async function changePassword(input: {
+  currentPassword: string;
+  newPassword: string;
+  revokeOtherSessions?: boolean;
+}) {
+  const { error } = await authClient.changePassword({
+    currentPassword: input.currentPassword,
+    newPassword: input.newPassword,
+    revokeOtherSessions: input.revokeOtherSessions,
+  });
+  if (error) {
+    throw new AuthError(error.message ?? "Could not change your password.");
+  }
+  return { ok: true as const };
+}
+
 export async function logout() {
   await authClient.signOut();
 }

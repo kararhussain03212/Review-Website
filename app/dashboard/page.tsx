@@ -13,7 +13,6 @@ import {
   CheckCircle2,
   MessageSquare,
   QrCode,
-  Repeat2,
   ReplyAll,
   Smile,
   Star,
@@ -110,6 +109,7 @@ export default function DashboardHomePage() {
         status: r.status,
         location: r.location ?? "",
         reply: r.reply,
+        imageUrl: r.imageUrl,
       })),
     [dashboard]
   );
@@ -130,6 +130,7 @@ export default function DashboardHomePage() {
           change: 0,
           icon: MessageSquare,
           trend: flatTrend(dashboard.statistics.totalReviews),
+          accent: "blue" as const,
         },
         {
           id: "pending-reviews",
@@ -139,6 +140,7 @@ export default function DashboardHomePage() {
           change: 0,
           icon: Clock,
           trend: flatTrend(dashboard.statistics.pendingReviews),
+          accent: "amber" as const,
         },
         {
           id: "published-reviews",
@@ -148,6 +150,7 @@ export default function DashboardHomePage() {
           change: 0,
           icon: CheckCircle2,
           trend: flatTrend(dashboard.statistics.publishedReviews),
+          accent: "emerald" as const,
         },
         {
           id: "average-rating",
@@ -157,6 +160,7 @@ export default function DashboardHomePage() {
           change: 0,
           icon: Star,
           trend: flatTrend(dashboard.statistics.averageRating),
+          accent: "violet" as const,
         },
         {
           id: "qr-scans",
@@ -166,23 +170,34 @@ export default function DashboardHomePage() {
           change: 0,
           icon: QrCode,
           trend: flatTrend(dashboard.statistics.qrScans),
+          accent: "cyan" as const,
         },
       ]
     : [];
 
   return (
     <PageTransition>
-      <section className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-        <div>
-          <h1 className="font-heading text-2xl font-semibold tracking-tight text-foreground">
+      <section className="relative flex flex-col gap-4 rounded-2xl border border-border bg-card px-6 py-6 lg:flex-row lg:items-center lg:justify-between">
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-0 overflow-hidden rounded-2xl"
+          style={{
+            background:
+              "radial-gradient(circle at top left, color-mix(in oklch, var(--color-chart-1) 15%, transparent), transparent 55%), " +
+              "radial-gradient(circle at bottom right, color-mix(in oklch, var(--color-primary) 10%, transparent), transparent 50%)",
+          }}
+        />
+        <div className="relative">
+          <h1 className="font-heading text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
             Good morning, {firstName} 👋
           </h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Welcome back to ReviewHub. Here&apos;s how {dashboard?.business.name ?? "your business"} is
+          <p className="mt-1.5 text-sm text-muted-foreground">
+            Welcome back to ReviewHub. Here&apos;s how{" "}
+            <span className="font-medium text-foreground">{dashboard?.business.name ?? "your business"}</span> is
             doing today.
           </p>
         </div>
-        <div className="flex flex-wrap gap-2">
+        <div className="relative flex flex-wrap gap-2">
           <Button nativeButton={false} render={<Link href="/dashboard/qr-codes" />}>
             <QrCode /> Generate QR Code
           </Button>
@@ -342,17 +357,43 @@ export default function DashboardHomePage() {
                 value={dashboard ? `${dashboard.business.rating} / 5` : "—"}
                 description="Across all locations"
                 icon={Star}
+                accent="violet"
               />
-              <BusinessCard label="Total Visitors" value="18,204" description="Estimated from QR scans" icon={Users} />
-              <BusinessCard label="Returning Customers" value="38%" description="Scanned more than once" icon={Repeat2} />
-              <BusinessCard label="Review Response Rate" value="92%" description="Replied within 24 hours" icon={ReplyAll} />
+              <BusinessCard
+                label="Total Visitors"
+                value={dashboard ? dashboard.statistics.qrScans.toLocaleString() : "—"}
+                description="Estimated from QR scans"
+                icon={Users}
+                accent="cyan"
+              />
+              <BusinessCard
+                label="Active QR Codes"
+                value={dashboard ? String(dashboard.statistics.activeQrCodes) : "—"}
+                description="Currently live"
+                icon={QrCode}
+                accent="blue"
+              />
+              <BusinessCard
+                label="Review Response Rate"
+                value={dashboard ? `${dashboard.statistics.reviewResponseRate}%` : "—"}
+                description="Reviews with a reply"
+                icon={ReplyAll}
+                accent="rose"
+              />
               <BusinessCard
                 label="Monthly Reviews"
-                value={dashboard ? String(dashboard.statistics.totalReviews) : "—"}
+                value={dashboard ? String(dashboard.statistics.monthlyReviews) : "—"}
                 description="This month so far"
                 icon={MessageSquare}
+                accent="amber"
               />
-              <BusinessCard label="Customer Satisfaction" value="94%" description="Based on reply sentiment" icon={Smile} />
+              <BusinessCard
+                label="Customer Satisfaction"
+                value={dashboard ? `${dashboard.statistics.customerSatisfaction}%` : "—"}
+                description="Reviews rated 4★ or higher"
+                icon={Smile}
+                accent="emerald"
+              />
             </motion.div>
           </div>
 

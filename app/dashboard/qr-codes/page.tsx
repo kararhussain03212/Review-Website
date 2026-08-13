@@ -9,12 +9,13 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { MapPin, TrendingUp } from "lucide-react";
+import { QrCode as QrCodeIcon } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { PageTransition } from "@/components/dashboard/page-transition";
 import { ChartCard } from "@/components/dashboard/chart-card";
 import { ChartTooltip } from "@/components/dashboard/charts/chart-tooltip";
 import { QrCard } from "@/components/dashboard/qr-card";
+import { EmptyState } from "@/components/dashboard/empty-state";
 import {
   Card,
   CardContent,
@@ -30,17 +31,13 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Badge } from "@/components/ui/badge";
-// Per-location scan breakdown isn't tracked by the backend yet (only
-// aggregate scans-per-QR-code are) — this table/chart still uses mock data.
-import { qrLocations, qrScansTrend } from "@/lib/dashboard/mock-qr";
-import { fetchQrCodes } from "@/lib/api/qr-codes";
+import { fetchQrCodes, fetchQrScanTrend } from "@/lib/api/qr-codes";
 import { formatNumber } from "@/lib/dashboard/format";
 
 export default function QrCodesPage() {
   const { data: qrCodes } = useQuery({ queryKey: ["qr-codes"], queryFn: fetchQrCodes });
+  const { data: scanTrend } = useQuery({ queryKey: ["qr-scan-trend"], queryFn: fetchQrScanTrend });
   const totalScans = qrCodes?.reduce((sum, qr) => sum + qr.scans, 0) ?? 0;
-  const mockLocationScans = qrLocations.reduce((sum, loc) => sum + loc.scans, 0);
 
   return (
     <PageTransition>
@@ -58,14 +55,14 @@ export default function QrCodesPage() {
 
         <ChartCard
           title="Scan activity"
-          description={`${formatNumber(totalScans)} total scans across all locations`}
+          description={`${formatNumber(totalScans)} total scans in the last 7 days`}
           height={220}
         >
           <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={qrScansTrend} margin={{ top: 4, right: 8, bottom: 0, left: -20 }}>
+            <BarChart data={scanTrend ?? []} margin={{ top: 4, right: 8, bottom: 0, left: -20 }}>
               <CartesianGrid vertical={false} stroke="var(--color-border)" strokeDasharray="3 3" />
               <XAxis dataKey="label" tickLine={false} axisLine={false} fontSize={12} stroke="var(--color-muted-foreground)" />
-              <YAxis tickLine={false} axisLine={false} fontSize={12} stroke="var(--color-muted-foreground)" />
+              <YAxis tickLine={false} axisLine={false} fontSize={12} stroke="var(--color-muted-foreground)" allowDecimals={false} />
               <Tooltip content={<ChartTooltip />} cursor={{ fill: "var(--color-muted)" }} />
               <Bar dataKey="scans" name="Scans" fill="var(--color-chart-2)" radius={[6, 6, 0, 0]} />
             </BarChart>
@@ -75,42 +72,45 @@ export default function QrCodesPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Scans by location</CardTitle>
-          <CardDescription>How each location&apos;s QR code is performing</CardDescription>
+          <CardTitle>Scans by QR code</CardTitle>
+          <CardDescription>How each of your QR codes is performing</CardDescription>
         </CardHeader>
         <CardContent>
-          <Table>
-            <TableHeader>
-              <TableRow className="hover:bg-transparent">
-                <TableHead>Location</TableHead>
-                <TableHead>Scans</TableHead>
-                <TableHead>Conversion</TableHead>
-                <TableHead className="text-right">Share</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {qrLocations.map((location) => (
-                <TableRow key={location.id}>
-                  <TableCell className="font-medium text-foreground">
-                    <span className="inline-flex items-center gap-1.5">
-                      <MapPin className="size-3.5 text-muted-foreground" />
-                      {location.name}
-                    </span>
-                  </TableCell>
-                  <TableCell>{formatNumber(location.scans)}</TableCell>
-                  <TableCell>
-                    <Badge variant="outline" className="gap-1 text-emerald-600 dark:text-emerald-400">
-                      <TrendingUp className="size-3" />
-                      {location.conversion}%
-                    </Badge>
-                  </TableCell>
-                  <TableCell className="text-right text-muted-foreground">
-                    {Math.round((location.scans / mockLocationScans) * 100)}%
-                  </TableCell>
+          {qrCodes && qrCodes.length > 0 ? (
+            <Table>
+              <TableHeader>
+                <TableRow className="hover:bg-transparent">
+                  <TableHead>QR code</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead>Scans</TableHead>
+                  <TableHead className="text-right">Share</TableHead>
                 </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+              </TableHeader>
+              <TableBody>
+                {qrCodes.map((qr) => (
+                  <TableRow key={qr.id}>
+                    <TableCell className="font-medium text-foreground">
+                      <span className="inline-flex items-center gap-1.5">
+                        <QrCodeIcon className="size-3.5 text-muted-foreground" />
+                        {qr.name}
+                      </span>
+                    </TableCell>
+                    <TableCell className="text-muted-foreground">{qr.active ? "Active" : "Disabled"}</TableCell>
+                    <TableCell>{formatNumber(qr.scans)}</TableCell>
+                    <TableCell className="text-right text-muted-foreground">
+                      {totalScans > 0 ? Math.round((qr.scans / totalScans) * 100) : 0}%
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          ) : (
+            <EmptyState
+              icon={QrCodeIcon}
+              title="No QR codes yet"
+              description="Generate a QR code above to start tracking scans here."
+            />
+          )}
         </CardContent>
       </Card>
     </PageTransition>

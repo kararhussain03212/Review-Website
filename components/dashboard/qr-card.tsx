@@ -66,7 +66,7 @@ export function QrCard() {
     const svgString = serializeSvg();
     const img = new window.Image();
     const scale = 4;
-    const size = svg.viewBox.baseVal.width || 200;
+    const size = Number(svg.getAttribute("width")) || svg.getBoundingClientRect().width || 200;
 
     img.onload = () => {
       const canvas = document.createElement("canvas");

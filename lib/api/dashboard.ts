@@ -9,6 +9,10 @@ export interface DashboardData {
     publishedReviews: number;
     averageRating: number;
     qrScans: number;
+    monthlyReviews: number;
+    activeQrCodes: number;
+    reviewResponseRate: number;
+    customerSatisfaction: number;
   };
   recentReviews: Array<{
     _id: string;
@@ -20,6 +24,7 @@ export interface DashboardData {
     status: Review["status"];
     location?: string;
     reply?: string;
+    imageUrl?: string;
   }>;
   ratingDistribution: Record<"1" | "2" | "3" | "4" | "5", number>;
 }

@@ -19,6 +19,7 @@ import { analyticsRouter } from "./routes/analytics.routes.js";
 import { publicRouter } from "./routes/public.routes.js";
 import { adminRouter } from "./routes/admin.routes.js";
 import { invitationsRouter } from "./routes/invitations.routes.js";
+import { accountRouter } from "./routes/account.routes.js";
 import { errorHandler } from "./middleware/errorHandler.js";
 
 export function createApp() {
@@ -68,6 +69,7 @@ export function createApp() {
   app.use("/api/public", publicRouter);
   app.use("/api/admin", adminRouter);
   app.use("/api/invitations", invitationsRouter);
+  app.use("/api/account", accountRouter);
 
   app.use(errorHandler);
 

@@ -8,6 +8,7 @@ import {
   createQrCode,
   createQrLocation,
   deleteQrCode,
+  getScanTrend,
   listQrCodes,
   listQrLocations,
   updateQrCode,
@@ -21,5 +22,6 @@ qrRouter.get("/", listQrCodes);
 qrRouter.post("/", validate(createQrCodeSchema), createQrCode);
 qrRouter.patch("/:id", validate(updateQrCodeSchema), updateQrCode);
 qrRouter.delete("/:id", deleteQrCode);
+qrRouter.get("/scans/trend", getScanTrend);
 qrRouter.get("/locations", listQrLocations);
 qrRouter.post("/locations", validate(createQrLocationSchema), createQrLocation);

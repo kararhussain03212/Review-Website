@@ -1,25 +1,35 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { Cell, Line, LineChart, Pie, PieChart, ResponsiveContainer, CartesianGrid, Tooltip, XAxis, YAxis } from "recharts";
-import { Clock, Repeat2, Smile, Radar } from "lucide-react";
+import { Bar, BarChart, ResponsiveContainer, CartesianGrid, Tooltip, XAxis, YAxis } from "recharts";
+import { TrendingUp, QrCode } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
 import {
   PageTransition,
   staggerContainer,
+  staggerItem,
 } from "@/components/dashboard/page-transition";
 import { ChartCard } from "@/components/dashboard/chart-card";
 import { ChartTooltip } from "@/components/dashboard/charts/chart-tooltip";
 import { BusinessCard } from "@/components/dashboard/business-card";
-import { responseTimeTrend, trafficSource, sentimentBreakdown } from "@/lib/dashboard/mock-charts";
-
-const PIE_COLORS = [
-  "var(--color-chart-1)",
-  "var(--color-chart-2)",
-  "var(--color-chart-3)",
-  "var(--color-chart-4)",
-];
+import { fetchDashboard } from "@/lib/api/dashboard";
+import { fetchQrScanTrend } from "@/lib/api/qr-codes";
+import { formatNumber } from "@/lib/dashboard/format";
 
 export default function AnalyticsPage() {
+  const { data: dashboard } = useQuery({ queryKey: ["dashboard"], queryFn: fetchDashboard });
+  const { data: scanTrend } = useQuery({ queryKey: ["qr-scan-trend"], queryFn: fetchQrScanTrend });
+
+  const stats = dashboard?.statistics ?? {
+    totalReviews: 0,
+    publishedReviews: 0,
+    averageRating: 0,
+    qrScans: 0,
+  };
+
+  const sevenDayScans = scanTrend?.reduce((sum, day) => sum + day.scans, 0) ?? 0;
+  const publishRate = stats.totalReviews > 0 ? Math.round((stats.publishedReviews / stats.totalReviews) * 100) : 0;
+
   return (
     <PageTransition>
       <div>
@@ -27,7 +37,7 @@ export default function AnalyticsPage() {
           Analytics
         </h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          Deeper insight into response times, traffic, and sentiment.
+          Track your QR code scans, reviews, and ratings.
         </p>
       </div>
 
@@ -37,10 +47,18 @@ export default function AnalyticsPage() {
         animate="show"
         className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4"
       >
-        <BusinessCard label="Avg. Response Time" value="2.8h" description="Down from 6.2h in Jan" icon={Clock} />
-        <BusinessCard label="Top Traffic Source" value="Table QR" description="46% of all scans" icon={Radar} />
-        <BusinessCard label="Positive Sentiment" value="78%" description="Of all published reviews" icon={Smile} />
-        <BusinessCard label="Repeat Scan Rate" value="38%" description="Customers scanning again" icon={Repeat2} />
+        <motion.div variants={staggerItem}>
+          <BusinessCard label="Total Scans (all time)" value={formatNumber(stats.qrScans)} description="QR code scans" icon={QrCode} accent="blue" />
+        </motion.div>
+        <motion.div variants={staggerItem}>
+          <BusinessCard label="Scans (this week)" value={formatNumber(sevenDayScans)} description="Monday to today" icon={TrendingUp} accent="cyan" />
+        </motion.div>
+        <motion.div variants={staggerItem}>
+          <BusinessCard label="Total Reviews" value={formatNumber(stats.totalReviews)} description="Received from customers" icon={TrendingUp} accent="emerald" />
+        </motion.div>
+        <motion.div variants={staggerItem}>
+          <BusinessCard label="Average Rating" value={stats.averageRating.toFixed(1)} description={`From ${stats.publishedReviews} published`} icon={TrendingUp} accent="violet" />
+        </motion.div>
       </motion.div>
 
       <motion.div
@@ -49,71 +67,31 @@ export default function AnalyticsPage() {
         animate="show"
         className="grid grid-cols-1 gap-4 lg:grid-cols-2"
       >
-        <ChartCard title="Response time trend" description="Average hours to reply, last 7 months">
+        <ChartCard title="QR scan trend" description="Scans this week (Mon–Sun)" height={220}>
           <ResponsiveContainer width="100%" height="100%">
-            <LineChart data={responseTimeTrend} margin={{ top: 4, right: 8, bottom: 0, left: -20 }}>
+            <BarChart data={scanTrend ?? []} margin={{ top: 4, right: 8, bottom: 0, left: -20 }}>
               <CartesianGrid vertical={false} stroke="var(--color-border)" strokeDasharray="3 3" />
               <XAxis dataKey="label" tickLine={false} axisLine={false} fontSize={12} stroke="var(--color-muted-foreground)" />
-              <YAxis tickLine={false} axisLine={false} fontSize={12} stroke="var(--color-muted-foreground)" />
-              <Tooltip content={<ChartTooltip />} />
-              <Line type="monotone" dataKey="hours" name="Hours" stroke="var(--color-chart-5)" strokeWidth={2} dot={false} />
-            </LineChart>
+              <YAxis tickLine={false} axisLine={false} fontSize={12} stroke="var(--color-muted-foreground)" allowDecimals={false} />
+              <Tooltip content={<ChartTooltip />} cursor={{ fill: "var(--color-muted)" }} />
+              <Bar dataKey="scans" name="Scans" fill="var(--color-chart-2)" radius={[6, 6, 0, 0]} />
+            </BarChart>
           </ResponsiveContainer>
         </ChartCard>
 
-        <ChartCard title="Traffic sources" description="Where your QR scans come from">
-          <ResponsiveContainer width="100%" height="100%">
-            <PieChart>
-              <Tooltip content={<ChartTooltip />} />
-              <Pie
-                data={trafficSource}
-                dataKey="value"
-                nameKey="label"
-                innerRadius={55}
-                outerRadius={85}
-                paddingAngle={2}
-              >
-                {trafficSource.map((entry, index) => (
-                  <Cell key={entry.label} fill={PIE_COLORS[index % PIE_COLORS.length]} />
-                ))}
-              </Pie>
-            </PieChart>
-          </ResponsiveContainer>
-        </ChartCard>
-
-        <ChartCard
-          title="Review sentiment"
-          description="Positive, neutral, and negative share"
-          className="lg:col-span-2"
-          height={220}
-        >
-          <ResponsiveContainer width="100%" height="100%">
-            <PieChart>
-              <Tooltip content={<ChartTooltip />} />
-              <Pie
-                data={sentimentBreakdown}
-                dataKey="value"
-                nameKey="label"
-                cx="50%"
-                cy="50%"
-                outerRadius={80}
-                label={(entry) => `${entry.name} ${entry.value}%`}
-              >
-                {sentimentBreakdown.map((entry, index) => (
-                  <Cell
-                    key={entry.label}
-                    fill={
-                      index === 0
-                        ? "var(--color-chart-1)"
-                        : index === 1
-                          ? "var(--color-chart-3)"
-                          : "var(--color-destructive)"
-                    }
-                  />
-                ))}
-              </Pie>
-            </PieChart>
-          </ResponsiveContainer>
+        <ChartCard title="Review stats" description="How reviews are performing" height={220}>
+          <div className="flex h-full flex-col justify-center gap-6 p-4">
+            <div>
+              <p className="text-sm text-muted-foreground">Publish rate</p>
+              <p className="text-3xl font-semibold text-foreground">{publishRate}%</p>
+              <p className="text-xs text-muted-foreground">{stats.publishedReviews} of {stats.totalReviews} published</p>
+            </div>
+            <div>
+              <p className="text-sm text-muted-foreground">Average rating</p>
+              <p className="text-3xl font-semibold text-foreground">{stats.averageRating.toFixed(1)}</p>
+              <p className="text-xs text-muted-foreground">From published reviews</p>
+            </div>
+          </div>
         </ChartCard>
       </motion.div>
     </PageTransition>

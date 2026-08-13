@@ -38,6 +38,7 @@ interface PublicReview {
   text: string;
   date: string;
   reply?: string;
+  imageUrl?: string;
 }
 
 async function getBusiness(slug: string): Promise<PublicBusinessProfile | null> {
@@ -118,12 +119,9 @@ export default async function PublicBusinessPage({ params }: { params: Promise<{
       <PublicHeader />
 
       <div className="relative aspect-[21/9] w-full bg-muted sm:aspect-[3/1]">
-        {business.coverImageUrl && <Image src={business.coverImageUrl} alt="" fill className="object-cover" priority />}
-      </div>
-
-      <div className="mx-auto max-w-5xl px-4 sm:px-6">
-        <div className="-mt-12 flex items-end gap-4 sm:-mt-16">
-          <div className="flex size-24 shrink-0 items-center justify-center overflow-hidden rounded-2xl border-4 border-background bg-muted shadow-sm sm:size-28">
+        {business.coverImageUrl && <Image src={business.coverImageUrl} alt="" fill sizes="100vw" className="object-cover" priority />}
+        <div className="mx-auto max-w-5xl h-full w-full relative">
+          <div className="absolute bottom-4 left-4 sm:bottom-6 sm:left-6 flex size-24 shrink-0 items-center justify-center overflow-hidden rounded-2xl border-4 border-background bg-muted shadow-sm sm:size-28">
             {business.logoUrl ? (
               <Image src={business.logoUrl} alt={business.name} width={112} height={112} className="size-full object-cover" />
             ) : (
@@ -131,8 +129,10 @@ export default async function PublicBusinessPage({ params }: { params: Promise<{
             )}
           </div>
         </div>
+      </div>
 
-        <div className="mt-4">
+      <div className="mx-auto max-w-5xl px-4 sm:px-6 pt-2 sm:pt-4">
+        <div>
           <h1 className="font-heading text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
             {business.name}
           </h1>
@@ -172,7 +172,7 @@ export default async function PublicBusinessPage({ params }: { params: Promise<{
                 <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
                   {business.gallery.map((img, i) => (
                     <div key={i} className="relative aspect-square overflow-hidden rounded-lg border border-border">
-                      <Image src={img.url} alt="" fill className="object-cover" />
+                      <Image src={img.url} alt="" fill sizes="(max-width: 768px) 50vw, 33vw" className="object-cover" />
                     </div>
                   ))}
                 </div>
@@ -198,6 +198,15 @@ export default async function PublicBusinessPage({ params }: { params: Promise<{
                           </span>
                         </div>
                         <p className="text-sm text-muted-foreground">{r.text}</p>
+                        {r.imageUrl && (
+                          <Image
+                            src={r.imageUrl}
+                            alt={`Photo from ${r.customerName}'s review`}
+                            width={160}
+                            height={160}
+                            className="mt-1 h-40 w-40 rounded-lg object-cover ring-1 ring-foreground/10"
+                          />
+                        )}
                         {r.reply && (
                           <div className="mt-2 rounded-lg bg-muted/50 p-2.5 text-xs text-muted-foreground">
                             <span className="font-medium text-foreground">Business reply: </span>

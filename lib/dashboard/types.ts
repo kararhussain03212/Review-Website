@@ -12,6 +12,7 @@ export interface Review {
   status: ReviewStatus;
   location: string;
   reply?: string;
+  imageUrl?: string;
 }
 
 export interface TrendPoint {

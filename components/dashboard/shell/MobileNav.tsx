@@ -1,5 +1,6 @@
 "use client";
 
+import { useQuery } from "@tanstack/react-query";
 import { Sparkles } from "lucide-react";
 import {
   Sheet,
@@ -10,12 +11,13 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { NAV_ITEMS, NAV_SECTIONS } from "@/lib/dashboard/nav";
 import { useDashboardUIStore } from "@/lib/dashboard/store";
-import { subscription } from "@/lib/dashboard/mock-subscription";
+import { fetchSubscription } from "@/lib/api/subscription";
 import { SidebarNavItem } from "@/components/dashboard/shell/SidebarNavItem";
 
 export function MobileNav() {
   const open = useDashboardUIStore((s) => s.mobileNavOpen);
   const setOpen = useDashboardUIStore((s) => s.setMobileNavOpen);
+  const { data: subscription } = useQuery({ queryKey: ["subscription"], queryFn: fetchSubscription });
 
   return (
     <Sheet open={open} onOpenChange={setOpen}>
@@ -27,9 +29,11 @@ export function MobileNav() {
             </span>
             ReviewHub
           </SheetTitle>
-          <Badge variant="secondary" className="w-fit gap-1">
-            {subscription.tier} plan
-          </Badge>
+          {subscription && (
+            <Badge variant="secondary" className="w-fit gap-1">
+              {subscription.tier} plan
+            </Badge>
+          )}
         </SheetHeader>
 
         <nav className="flex-1 space-y-5 overflow-y-auto p-3">

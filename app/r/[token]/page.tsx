@@ -1,8 +1,8 @@
 "use client";
 
-import { use, useState } from "react";
+import { use, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { CheckCircle2, Loader2, Sparkle, Star, XCircle } from "lucide-react";
+import { CheckCircle2, ImagePlus, Loader2, Sparkle, Star, X, XCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -35,9 +35,30 @@ export default function QrReviewPage({ params }: { params: Promise<{ token: stri
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [text, setText] = useState("");
+  const [image, setImage] = useState<File | null>(null);
+  const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [submitted, setSubmitted] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  function handleImageChange(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (file.size > 5 * 1024 * 1024) {
+      setSubmitError("Image must be smaller than 5MB.");
+      return;
+    }
+    setSubmitError(null);
+    setImage(file);
+    setImagePreview(URL.createObjectURL(file));
+  }
+
+  function handleRemoveImage() {
+    setImage(null);
+    setImagePreview(null);
+    if (fileInputRef.current) fileInputRef.current.value = "";
+  }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -51,6 +72,7 @@ export default function QrReviewPage({ params }: { params: Promise<{ token: stri
         customerEmail: email.trim() || undefined,
         rating,
         text: text.trim(),
+        image: image ?? undefined,
       });
       setSubmitted(true);
     } catch (err) {
@@ -163,6 +185,40 @@ export default function QrReviewPage({ params }: { params: Promise<{ token: stri
                 placeholder="Tell us about your experience..."
                 className="w-full rounded-lg border border-input bg-transparent px-3 py-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30"
               />
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="review-image">Add a photo (optional)</Label>
+              <input
+                ref={fileInputRef}
+                id="review-image"
+                type="file"
+                accept="image/*"
+                className="hidden"
+                onChange={handleImageChange}
+              />
+              {imagePreview ? (
+                <div className="relative h-32 w-32 overflow-hidden rounded-lg ring-1 ring-foreground/10">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={imagePreview} alt="Review upload preview" className="h-full w-full object-cover" />
+                  <button
+                    type="button"
+                    onClick={handleRemoveImage}
+                    className="absolute right-1 top-1 flex size-6 items-center justify-center rounded-full bg-background/90 text-foreground shadow-sm"
+                    aria-label="Remove image"
+                  >
+                    <X className="size-3.5" />
+                  </button>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => fileInputRef.current?.click()}
+                  className="flex h-24 w-24 flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-input text-muted-foreground transition-colors hover:border-ring hover:text-foreground"
+                >
+                  <ImagePlus className="size-5" />
+                  <span className="text-xs">Upload</span>
+                </button>
+              )}
             </div>
 
             {submitError && <p className="text-sm text-destructive">{submitError}</p>}

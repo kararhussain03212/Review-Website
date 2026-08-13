@@ -55,6 +55,15 @@ export function ReviewCard({ review, onApprove, onReject, showActions = true }: 
 
           <p className="text-sm text-muted-foreground">{review.text}</p>
 
+          {review.imageUrl && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={review.imageUrl}
+              alt={`Photo from ${review.customerName}'s review`}
+              className="h-32 w-32 rounded-lg object-cover ring-1 ring-foreground/10"
+            />
+          )}
+
           {review.reply && (
             <div className="ml-4 rounded-lg border-l-2 border-primary/40 bg-muted/50 px-3 py-2">
               <p className="text-xs font-medium text-foreground">Your reply</p>

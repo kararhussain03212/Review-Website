@@ -17,6 +17,7 @@ import { useAuthStore } from "@/lib/auth/store";
 import { MarketingUserMenu } from "@/components/auth/MarketingUserMenu";
 
 const navLinks = [
+  { label: "Directory", href: "/businesses", isRoute: true },
   { label: "How it works", href: "#how-it-works" },
   { label: "Features", href: "#features" },
   { label: "Industries", href: "#industries" },
@@ -55,15 +56,25 @@ export function Header() {
         </button>
 
         <nav className="hidden items-center gap-8 md:flex">
-          {navLinks.map((link) => (
-            <button
-              key={link.href}
-              onClick={() => scrollTo(link.href, -80)}
-              className="text-sm text-neutral-500 transition-colors hover:text-neutral-900"
-            >
-              {link.label}
-            </button>
-          ))}
+          {navLinks.map((link) =>
+            link.isRoute ? (
+              <Link
+                key={link.href}
+                href={link.href}
+                className="text-sm text-neutral-500 transition-colors hover:text-neutral-900"
+              >
+                {link.label}
+              </Link>
+            ) : (
+              <button
+                key={link.href}
+                onClick={() => scrollTo(link.href, -80)}
+                className="text-sm text-neutral-500 transition-colors hover:text-neutral-900"
+              >
+                {link.label}
+              </button>
+            )
+          )}
         </nav>
 
         <div className="hidden items-center gap-2 md:flex">
@@ -105,19 +116,33 @@ export function Header() {
               <SheetTitle>ReviewHub</SheetTitle>
             </SheetHeader>
             <div className="flex flex-col gap-1 px-4">
-              {navLinks.map((link) => (
-                <SheetClose
-                  key={link.href}
-                  render={
-                    <button
-                      onClick={() => scrollTo(link.href, -80)}
-                      className="rounded-md px-2 py-2.5 text-left text-sm text-neutral-600 hover:bg-neutral-100"
-                    />
-                  }
-                >
-                  {link.label}
-                </SheetClose>
-              ))}
+              {navLinks.map((link) =>
+                link.isRoute ? (
+                  <SheetClose
+                    key={link.href}
+                    render={
+                      <Link
+                        href={link.href}
+                        className="rounded-md px-2 py-2.5 text-left text-sm text-neutral-600 hover:bg-neutral-100"
+                      />
+                    }
+                  >
+                    {link.label}
+                  </SheetClose>
+                ) : (
+                  <SheetClose
+                    key={link.href}
+                    render={
+                      <button
+                        onClick={() => scrollTo(link.href, -80)}
+                        className="rounded-md px-2 py-2.5 text-left text-sm text-neutral-600 hover:bg-neutral-100"
+                      />
+                    }
+                  >
+                    {link.label}
+                  </SheetClose>
+                )
+              )}
             </div>
             <div className="mt-2 flex flex-col gap-2 px-4 pb-4">
               {showLoggedIn ? (

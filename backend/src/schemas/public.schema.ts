@@ -3,8 +3,8 @@ import { z } from "zod";
 export const submitQrReviewSchema = z.object({
   customerName: z.string().min(1).max(120),
   customerInitials: z.string().min(1).max(4),
-  customerEmail: z.string().email().optional(),
-  rating: z.number().int().min(1).max(5),
+  customerEmail: z.string().email().optional().or(z.literal("")),
+  rating: z.coerce.number().int().min(1).max(5),
   text: z.string().min(1).max(4000),
   location: z.string().max(120).optional(),
 });

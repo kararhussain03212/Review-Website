@@ -2,6 +2,7 @@
 
 import { toast } from "sonner";
 import { CreditCard, Download } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
 import {
   Card,
   CardContent,
@@ -19,18 +20,26 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { Skeleton } from "@/components/ui/skeleton";
+import { EmptyState } from "@/components/dashboard/empty-state";
 import { PageTransition } from "@/components/dashboard/page-transition";
-import { invoices } from "@/lib/dashboard/mock-subscription";
+import { fetchInvoices } from "@/lib/api/billing";
 import { formatCurrency, formatDate } from "@/lib/dashboard/format";
 import { cn } from "@/lib/utils";
+import { FileText } from "lucide-react";
 
-const STATUS_STYLES: Record<(typeof invoices)[number]["status"], string> = {
+const STATUS_STYLES: Record<"paid" | "pending" | "failed", string> = {
   paid: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400",
   pending: "bg-amber-500/10 text-amber-600 dark:text-amber-400",
   failed: "bg-red-500/10 text-red-600 dark:text-red-400",
 };
 
 export default function BillingPage() {
+  const { data: invoices = [], isPending } = useQuery({
+    queryKey: ["invoices"],
+    queryFn: fetchInvoices,
+  });
+
   return (
     <PageTransition>
       <div>
@@ -73,41 +82,55 @@ export default function BillingPage() {
           <CardDescription>Download past invoices for your records</CardDescription>
         </CardHeader>
         <CardContent>
-          <Table>
-            <TableHeader>
-              <TableRow className="hover:bg-transparent">
-                <TableHead>Invoice</TableHead>
-                <TableHead>Date</TableHead>
-                <TableHead>Amount</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead className="text-right">Download</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {invoices.map((invoice) => (
-                <TableRow key={invoice.id}>
-                  <TableCell className="font-medium text-foreground">{invoice.description}</TableCell>
-                  <TableCell className="text-muted-foreground">{formatDate(invoice.date)}</TableCell>
-                  <TableCell className="text-muted-foreground">{formatCurrency(invoice.amount)}</TableCell>
-                  <TableCell>
-                    <Badge variant="outline" className={cn("capitalize", STATUS_STYLES[invoice.status])}>
-                      {invoice.status}
-                    </Badge>
-                  </TableCell>
-                  <TableCell className="text-right">
-                    <Button
-                      variant="ghost"
-                      size="icon-sm"
-                      aria-label="Download invoice"
-                      onClick={() => toast.success(`Downloading ${invoice.id}.pdf`)}
-                    >
-                      <Download className="size-4" />
-                    </Button>
-                  </TableCell>
-                </TableRow>
+          {isPending ? (
+            <div className="space-y-3">
+              {Array.from({ length: 3 }).map((_, i) => (
+                <Skeleton key={i} className="h-10 w-full" />
               ))}
-            </TableBody>
-          </Table>
+            </div>
+          ) : invoices.length === 0 ? (
+            <EmptyState
+              icon={FileText}
+              title="No invoices yet"
+              description="Your billing invoices will appear here."
+            />
+          ) : (
+            <Table>
+              <TableHeader>
+                <TableRow className="hover:bg-transparent">
+                  <TableHead>Invoice</TableHead>
+                  <TableHead>Date</TableHead>
+                  <TableHead>Amount</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead className="text-right">Download</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {invoices.map((invoice) => (
+                  <TableRow key={invoice.id}>
+                    <TableCell className="font-medium text-foreground">{invoice.description}</TableCell>
+                    <TableCell className="text-muted-foreground">{formatDate(invoice.date)}</TableCell>
+                    <TableCell className="text-muted-foreground">{formatCurrency(invoice.amount)}</TableCell>
+                    <TableCell>
+                      <Badge variant="outline" className={cn("capitalize", STATUS_STYLES[invoice.status])}>
+                        {invoice.status}
+                      </Badge>
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <Button
+                        variant="ghost"
+                        size="icon-sm"
+                        aria-label="Download invoice"
+                        onClick={() => toast.success(`Downloading ${invoice.id}.pdf`)}
+                      >
+                        <Download className="size-4" />
+                      </Button>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          )}
         </CardContent>
       </Card>
     </PageTransition>

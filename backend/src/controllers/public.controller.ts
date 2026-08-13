@@ -4,6 +4,7 @@ import { Business } from "../models/Business.js";
 import { Review } from "../models/Review.js";
 import { QrCode } from "../models/QrCode.js";
 import { QrScan } from "../models/QrScan.js";
+import { cloudinary } from "../config/cloudinary.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
 import { fail, ok } from "../utils/apiResponse.js";
 import type {
@@ -12,6 +13,16 @@ import type {
   listPublicReviewsQuerySchema,
 } from "../schemas/public.schema.js";
 import type { z } from "zod";
+
+function uploadToCloudinary(buffer: Buffer, folder: string): Promise<{ secure_url: string; public_id: string }> {
+  return new Promise((resolve, reject) => {
+    const stream = cloudinary.uploader.upload_stream({ folder, resource_type: "image" }, (err, result) => {
+      if (err || !result) return reject(err ?? new Error("Cloudinary upload failed"));
+      resolve(result);
+    });
+    stream.end(buffer);
+  });
+}
 
 const SORT_STAGES: Record<string, Record<string, 1 | -1>> = {
   rating: { rating: -1 },
@@ -165,7 +176,7 @@ export const getPublicBusinessReviews = asyncHandler(async (req: Request, res: R
   const skip = (query.page - 1) * query.limit;
   const [reviews, total] = await Promise.all([
     Review.find(filter)
-      .select("customerName customerInitials rating text date reply createdAt")
+      .select("customerName customerInitials rating text date reply imageUrl createdAt")
       .sort(sort)
       .skip(skip)
       .limit(query.limit),
@@ -208,12 +219,23 @@ export const submitQrReview = asyncHandler(async (req: Request, res: Response) =
   }
 
   const body = req.body as SubmitQrReviewInput;
+
+  let imageUrl: string | undefined;
+  let imagePublicId: string | undefined;
+  if (req.file) {
+    const uploadResult = await uploadToCloudinary(req.file.buffer, "reviewhub/review-images");
+    imageUrl = uploadResult.secure_url;
+    imagePublicId = uploadResult.public_id;
+  }
+
   const review = await Review.create({
     customerName: body.customerName,
     customerInitials: body.customerInitials,
     rating: body.rating,
     text: body.text,
     location: body.location,
+    imageUrl,
+    imagePublicId,
     date: new Date().toISOString(),
     status: "pending",
     // businessId is resolved from the QR token above — never accepted from the client.

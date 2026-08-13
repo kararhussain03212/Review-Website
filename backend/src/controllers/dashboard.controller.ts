@@ -13,27 +13,46 @@ export const getDashboard = asyncHandler(async (req: Request, res: Response) => 
   const businessId = req.user!.businessId!;
   const businessObjectId = new Types.ObjectId(businessId);
 
-  const [business, totalReviews, pendingReviews, publishedReviews, ratingAgg, recentReviews, qrScanAgg] =
-    await Promise.all([
-      Business.findById(businessId),
-      Review.countDocuments({ businessId }),
-      Review.countDocuments({ businessId, status: "pending" }),
-      Review.countDocuments({ businessId, status: "published" }),
-      Review.aggregate([
-        { $match: { businessId: businessObjectId } },
-        {
-          $group: {
-            _id: "$rating",
-            count: { $sum: 1 },
-          },
+  const startOfMonth = new Date();
+  startOfMonth.setDate(1);
+  startOfMonth.setHours(0, 0, 0, 0);
+
+  const [
+    business,
+    totalReviews,
+    pendingReviews,
+    publishedReviews,
+    repliedReviews,
+    positiveReviews,
+    monthlyReviews,
+    activeQrCodes,
+    ratingAgg,
+    recentReviews,
+    qrScanAgg,
+  ] = await Promise.all([
+    Business.findById(businessId),
+    Review.countDocuments({ businessId }),
+    Review.countDocuments({ businessId, status: "pending" }),
+    Review.countDocuments({ businessId, status: "published" }),
+    Review.countDocuments({ businessId, reply: { $exists: true, $ne: "" } }),
+    Review.countDocuments({ businessId, rating: { $gte: 4 } }),
+    Review.countDocuments({ businessId, createdAt: { $gte: startOfMonth } }),
+    QrCode.countDocuments({ businessId, active: true }),
+    Review.aggregate([
+      { $match: { businessId: businessObjectId } },
+      {
+        $group: {
+          _id: "$rating",
+          count: { $sum: 1 },
         },
-      ]),
-      Review.find({ businessId }).sort({ date: -1 }).limit(10),
-      QrCode.aggregate([
-        { $match: { businessId: businessObjectId } },
-        { $group: { _id: null, total: { $sum: "$scans" } } },
-      ]),
-    ]);
+      },
+    ]),
+    Review.find({ businessId }).sort({ date: -1 }).limit(10),
+    QrCode.aggregate([
+      { $match: { businessId: businessObjectId } },
+      { $group: { _id: null, total: { $sum: "$scans" } } },
+    ]),
+  ]);
 
   if (!business) {
     throw new NotFoundForTenantError("Business not found");
@@ -69,6 +88,10 @@ export const getDashboard = asyncHandler(async (req: Request, res: Response) => 
       publishedReviews,
       averageRating,
       qrScans: qrScanAgg[0]?.total ?? 0,
+      monthlyReviews,
+      activeQrCodes,
+      reviewResponseRate: totalReviews > 0 ? Math.round((repliedReviews / totalReviews) * 100) : 0,
+      customerSatisfaction: totalReviews > 0 ? Math.round((positiveReviews / totalReviews) * 100) : 0,
     },
     recentReviews,
     ratingDistribution,

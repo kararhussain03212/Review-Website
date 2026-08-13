@@ -11,6 +11,8 @@ const reviewSchema = new Schema(
     status: { type: String, enum: ["pending", "published", "rejected"], default: "pending" },
     location: { type: String, default: "" },
     reply: { type: String },
+    imageUrl: { type: String },
+    imagePublicId: { type: String },
   },
   { timestamps: true }
 );

@@ -3,9 +3,10 @@
 import { motion } from "framer-motion";
 import { ChevronsLeft, ChevronsRight, Sparkles } from "lucide-react";
 import Link from "next/link";
+import { useQuery } from "@tanstack/react-query";
 import { NAV_ITEMS, NAV_SECTIONS } from "@/lib/dashboard/nav";
 import { useDashboardUIStore } from "@/lib/dashboard/store";
-import { subscription } from "@/lib/dashboard/mock-subscription";
+import { fetchSubscription } from "@/lib/api/subscription";
 import { SidebarNavItem } from "@/components/dashboard/shell/SidebarNavItem";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -14,6 +15,7 @@ import { cn } from "@/lib/utils";
 export function Sidebar() {
   const collapsed = useDashboardUIStore((s) => s.sidebarCollapsed);
   const toggleSidebar = useDashboardUIStore((s) => s.toggleSidebar);
+  const { data: subscription } = useQuery({ queryKey: ["subscription"], queryFn: fetchSubscription });
 
   return (
     <motion.aside
@@ -39,7 +41,7 @@ export function Sidebar() {
         </Link>
       </div>
 
-      {!collapsed && (
+      {!collapsed && subscription && (
         <div className="px-4 pb-3">
           <Badge variant="secondary" className="gap-1">
             {subscription.tier} plan
