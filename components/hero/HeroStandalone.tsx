@@ -80,9 +80,9 @@ export function HeroStandalone() {
             size="lg"
             variant="ghost"
             className="h-12 rounded-full px-8 text-base text-neutral-600 hover:text-neutral-900"
-            render={<Link href="/demo" />}
+            render={<Link href="/businesses" />}
           >
-            View Demo
+            Browse Businesses
           </Button>
         </motion.div>
       </motion.div>

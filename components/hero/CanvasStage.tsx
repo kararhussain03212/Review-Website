@@ -19,11 +19,14 @@ export function CanvasStage({ containerRef, imagesRef, ready }: CanvasStageProps
     <div
       ref={wrapperRef}
       className="pointer-events-none fixed inset-0 z-10 bg-white"
-      style={{ clipPath: "circle(0% at 50% 50%)" }}
+      style={{
+        WebkitMaskImage: "radial-gradient(circle at 50% 50%, #000 0%, transparent 0%)",
+        maskImage: "radial-gradient(circle at 50% 50%, #000 0%, transparent 0%)",
+      }}
     >
       <canvas
         ref={canvasRef}
-        className="h-full w-full [mask-image:radial-gradient(ellipse_62%_58%_at_50%_50%,#000_55%,transparent_92%)] [-webkit-mask-image:radial-gradient(ellipse_62%_58%_at_50%_50%,#000_55%,transparent_92%)]"
+        className="h-full w-full"
       />
     </div>
   );

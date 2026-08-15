@@ -417,7 +417,7 @@ export default function DashboardHomePage() {
           </div>
         </div>
 
-        <div className="hidden flex-col gap-6 xl:flex">
+        <div className="flex flex-col gap-6">
           <PublishingStatusCard />
           <RenewalWidget />
           <NotificationsWidget />

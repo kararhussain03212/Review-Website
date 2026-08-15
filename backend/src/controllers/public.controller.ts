@@ -237,7 +237,10 @@ export const submitQrReview = asyncHandler(async (req: Request, res: Response) =
     imageUrl,
     imagePublicId,
     date: new Date().toISOString(),
-    status: "pending",
+    // Only 1-star reviews are held for moderation — they're the ones most
+    // likely to be abusive or a fake/retaliatory post rather than genuine
+    // feedback. Everything else publishes immediately.
+    status: body.rating === 1 ? "pending" : "published",
     // businessId is resolved from the QR token above — never accepted from the client.
     businessId: qrCode.businessId,
   });

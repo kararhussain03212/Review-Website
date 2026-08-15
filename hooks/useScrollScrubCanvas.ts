@@ -97,8 +97,11 @@ export function useScrollScrubCanvas({
 
         const wipeProgress = Math.min(1, Math.max(0, p / WIPE_END));
         const radius = wipeProgress * 82;
-        wrapper.style.clipPath = `circle(${radius}% at 50% 50%)`;
-        wrapper.style.setProperty("-webkit-clip-path", `circle(${radius}% at 50% 50%)`);
+        const core = Math.max(radius * 0.35, 0);
+        const mid = core + (radius - core) * 0.6;
+        const mask = `radial-gradient(circle at 50% 50%, #000 ${core}%, rgba(0,0,0,0.5) ${mid}%, transparent ${radius}%)`;
+        wrapper.style.setProperty("-webkit-mask-image", mask);
+        wrapper.style.maskImage = mask;
 
         const outro =
           p >= OUTRO_START ? (p - OUTRO_START) / (1 - OUTRO_START) : 0;

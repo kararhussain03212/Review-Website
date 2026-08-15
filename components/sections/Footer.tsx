@@ -47,7 +47,7 @@ export function Footer() {
             </p>
           </div>
 
-          <div className="grid grid-cols-3 gap-8 sm:gap-16">
+          <div className="grid grid-cols-2 gap-8 sm:grid-cols-3 sm:gap-16">
             {columns.map((col) => (
               <div key={col.title}>
                 <p className="text-sm font-medium text-neutral-900">{col.title}</p>
