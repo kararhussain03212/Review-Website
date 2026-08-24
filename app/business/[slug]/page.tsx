@@ -5,6 +5,7 @@ import { Globe, Mail, MapPin, Phone, Star } from "lucide-react";
 import { PublicHeader } from "@/components/public/PublicHeader";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Rating } from "@/components/public/Rating";
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000";
 
@@ -138,10 +139,7 @@ export default async function PublicBusinessPage({ params }: { params: Promise<{
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">{business.category}</p>
           <div className="mt-2 flex flex-wrap items-center gap-3 text-sm">
-            <span className="flex items-center gap-1 font-medium text-foreground">
-              <Star className="size-4 fill-amber-400 text-amber-400" />
-              {business.rating || "New"}
-            </span>
+            <Rating rating={business.rating} reviewCount={business.reviewCount} showCount={false} />
             <span className="text-muted-foreground">{business.reviewCount} Reviews</span>
             {business.city && (
               <span className="flex items-center gap-1 text-muted-foreground">
@@ -224,7 +222,7 @@ export default async function PublicBusinessPage({ params }: { params: Promise<{
           <div className="flex flex-col gap-6">
             <Card>
               <CardContent className="flex flex-col gap-2">
-                <p className="text-3xl font-semibold text-foreground">{business.rating || "—"}</p>
+                <Rating rating={business.rating} reviewCount={business.reviewCount} size="md" showCount={false} />
                 <div className="flex flex-col gap-1.5">
                   {[5, 4, 3, 2, 1].map((star) => (
                     <RatingBar key={star} label={`${star} ★`} count={distribution[star] ?? 0} total={reviews.length} />
